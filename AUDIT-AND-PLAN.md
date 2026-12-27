@@ -73,7 +73,7 @@
 - 6 padosi patang udate hain aur khud pech ladne aate hain. Kaat par log uchhalte hain
 - Kati patang chhat par girti hai, daud kar looto (15 coins kaat par, 10 loot par)
 - Subah, din, shaam, raat. Phone dheema ho to picture ki bareeki apne aap kam hoti hai
-- Baaki: dost ke saath 3D me khelna (iske liye Phase 3 ka server behtar rahega)
+- Dost ke saath 3D: "Naya 3D room banao". Code L se shuru hota hai, purane code kabhi L use nahi karte. Pech, kaat aur loot ka faisla room banane wale ka phone karta hai. Us waqt computer wale padosi pech nahi ladte
 
 **Phase 6: Mohalla.** Galiyan, dukaanein, gaadiyan, log, bheed ka control.
 

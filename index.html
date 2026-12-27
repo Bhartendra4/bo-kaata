@@ -58,7 +58,7 @@ h3{font-weight:800;font-size:19px;line-height:1.2;margin:8px 0 0}small{font-size
 .top h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top button{flex:none}.top .coin{flex:none;margin-left:auto;font-size:20px}#endC{justify-content:center}
 #meB{display:flex;align-items:center;gap:14px;text-align:left;padding:8px 14px}#meB>span{flex:1;display:grid;gap:4px}#meB>.coin{font-size:21px}#meB.due{background:var(--sun);color:var(--ink)}#meB.due .bar{background:#a8780a}#meB.due .bar i{background:var(--ink)}
 .panel .bar{height:9px;display:block}.panel .bar i{background:#2fae67}#prof .bar{background:#e6d3a4;margin:5px 0}#meB .bar i{background:var(--sun)}
-#bRoof{background:var(--teal);line-height:1.25}#bRoof small{display:block;font-weight:500}
+#bHost3,#bRoof{background:var(--teal);line-height:1.25}#bHost3 small,#bRoof small{display:block;font-weight:500}
 #lines i{width:100%;max-width:70px;height:8px;border-radius:4px;margin:4px 0;box-shadow:0 0 0 2px var(--ink)}
 #shopNew .eye,#lines .eye{box-shadow:inset 0 0 0 3px var(--pink)}
 #buy{position:sticky;bottom:-20px;margin:0 -20px -20px;padding:12px 20px 16px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:700;z-index:1}#buy button{flex:none}
@@ -126,7 +126,7 @@ body:has(#end:not([hidden])) #toast{top:calc(6px + env(safe-area-inset-top,0px))
   <li>Har round me mausam badalta hai. Baarish me kagaz ki patang bhaari hoti hai, plastic nahi.</li>
   <li>Upar wali aur tez chalti patang zyada kaat-ti hai.</li>
   <li>Coins: round jeetne par 15, match jeetne par 50, haarne par 10. Mission aur medal se aur milte hain. Inse nayi patang aur manjhe ka rang lo.</li>
-  <li>3D chhat: chhaton par chalo, padosiyon se pech lado aur unki kati patang daud kar looto. Har kaat par 15 aur loot par 10 coins.</li>
+  <li>3D chhat: chhaton par chalo, padosiyon se pech lado aur unki kati patang daud kar looto. Har kaat par 15 aur loot par 10 coins. Dost ke saath: "Dost ke saath online" me "Naya 3D room banao" dabao aur code bhejo.</li>
   <li>Charkhi pakdo to manjha wapas, bijli pakdo to 5 second double kaat.</li>
   <li>Ek laptop par 2 player: pehla WASD + F kheench, G dheel. Doosra arrows + L kheench, K dheel.</li>
  </ul></details>
@@ -148,6 +148,7 @@ body:has(#end:not([hidden])) #toast{top:calc(6px + env(safe-area-inset-top,0px))
  <h2>Dost ke saath online</h2>
  <div id="setup" style="display:grid;gap:12px">
   <button class="main" id="bHost">Naya room banao</button>
+  <button class="main" id="bHost3">Naya 3D room banao<small>Dono ek hi 3D mohalle me: chalo, pech lado, looto</small></button>
   <div id="open"></div>
   <label for="codeIn">Ya dost ka room code<input id="codeIn" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"></label>
   <button id="bJoin">Room me jao</button>
@@ -163,7 +164,7 @@ body:has(#end:not([hidden])) #toast{top:calc(6px + env(safe-area-inset-top,0px))
 
 <script>
 {
-const BUILD=10;/* raise on every release: open pages then refresh themselves */
+const BUILD=11;/* raise on every release: open pages then refresh themselves */
 const $=id=>document.getElementById(id), cv=$('cv'), g=cv.getContext('2d');
 const W=1100,H=1150,AX=[260,840],AY=1062,SP=[[290,520],[810,520]],LMIN=30,LMAX=400,WINS=3,TIME=60;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -590,11 +591,13 @@ function heard(o){if(!o||typeof o!=='object'||!(mode==='host'||mode==='guest'))r
  if((mode==='guest'||o.rk===key())&&M.cut!==i){k.tx=num(a[0],60,W-60,k.tx);k.ty=num(a[1],90,770,k.ty);k.vx=num(a[2],-700,700);k.vy=num(a[3],-700,700);k.pull=a[4]?1:0;k.slack=a[5]?1:0;k.st=num(a[6],0,100,100);k.tL=num(a[7],LMIN,LMAX,120)}
  if(mode==='host'&&M.ph==='over'){if(o.ag===M.mn&&again===M.mn)M=fresh(M.mn+1);else if(o.ag===M.mn)txt('endS',names[i]+' phir khelna chahta hai')}}
 
+/* the letter L is never used by ordinary codes, so a code that starts with it means a 3D room */
+const in3=c=>c[0]==='L';
 const code4=()=>{const a='ABCDEFGHJKMNPQRSTUVWXYZ',r=crypto.getRandomValues(new Uint8Array(4));return[...r].map(n=>a[n%a.length]).join('')};
 /* transport 1: the artifact's live room, carried as presence so invited viewers can play too */
 let lobbyP=null;const inClaude=!!self.claude?.use;
 const lobby=()=>lobbyP??=(inClaude?claude.use('room'):Promise.resolve(null)).catch(()=>null);
-async function viaRoom(room,code,host,cb){const r=await room.join('pech3-'+code.toLowerCase());let foe=null,gone=0,done=false;
+async function viaRoom(room,code,host,cb){const r=await room.join((in3(code)?'chhat1-':'pech3-')+code.toLowerCase());let foe=null,gone=0,done=false;
  await r.presence({host,foe:null});
  if(host)room.presence({open:code,n:myName()}).catch(()=>{});
  const drop=m=>{if(!done){done=true;cb.lost(m)}};
@@ -611,7 +614,7 @@ const script=u=>new Promise((y,n)=>{const s=document.createElement('script');s.s
 /* Public relays carry the room (they work on any network and reconnect by themselves); a direct link takes over when one can be made. */
 const RELAYS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 async function viaNet(code,host,cb){if(!self.mqtt)await script('https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js');
- const id=[...crypto.getRandomValues(new Uint8Array(8))].map(n=>n.toString(16).padStart(2,'0')).join(''),base='bokaata-pech/v3/'+code+'/',out=base+(host?'h':'g'),inn=base+(host?'g':'h');
+ const id=[...crypto.getRandomValues(new Uint8Array(8))].map(n=>n.toString(16).padStart(2,'0')).join(''),base=(in3(code)?'bokaata-chhat/v1/':'bokaata-pech/v3/')+code+'/',out=base+(host?'h':'g'),inn=base+(host?'g':'h');
  let foe=null,silent=0,done=false,via=null,peer=null,con=null,sent=0,last=performance.now();
  const drop=m=>{if(!done){done=true;cb.lost(m)}};
  const put=(c,o)=>{if(c.connected)c.publish(out,JSON.stringify({id,to:foe,...o}))};
@@ -637,15 +640,17 @@ async function viaNet(code,host,cb){if(!self.mqtt)await script('https://unpkg.co
 let attempt=0;
 async function connect(code,host){const my=++attempt;net?.close();net=null;busy(true);note(host?'Room ban raha hai...':'Room '+code+' dhoondh rahe hain...');
  let early=false;const live=()=>my===attempt;
- const cb={ready(){if(!live())return;early=true;if(net)go()},data(o){if(live())heard(o)},lost(m){if(!live())return;leave();show('online');note(m)}};
- const go=()=>{$('codeIn').blur();begin(host?'host':'guest')};
+ const cb={ready(){if(!live())return;early=true;if(net)go()},data(o){if(!live())return;if(!in3(code))heard(o);else if(roof)self.ROOF?.heard(o)},lost(m){if(!live())return;if(roof){attempt++;net?.close();net=null;self.ROOF?.lonely(m);return}leave();show('online');note(m)}};
+ const go=()=>{$('codeIn').blur();if(!in3(code)){begin(host?'host':'guest');return}if(roof){self.ROOF?.again();return}note('Dost mil gaya! 3D chhat khul rahi hai...');
+  roofFiles().then(()=>new Promise(r=>setTimeout(r,60))).then(()=>{if(live()&&!roof){roof=true;CHHAT(chhat,{host,send:s=>net?.send(s)})}}).catch(e=>{if(live()){noRoof(e);leave();show('online');note('3D chhat is phone par nahi khuli. Bina 3D wala room banao.')}})};
+ if(in3(code))roofFiles().catch(()=>{});
  try{let n;if(inClaude){const room=await lobby();if(!live())return;if(!room)throw Error('off');n=await viaRoom(room,code,host,cb)}else n=await viaNet(code,host,cb);
   if(!live()){n.close();return}net=n;
   if(early){go();return}
   if(host){$('setup').hidden=true;$('wait').hidden=false;$('code').textContent=code;note('Dost ka intezaar hai...');$('how').textContent=inClaude?'Pehle Share se dost ko invite karo. Wo yahi page kholega, "Dost ke saath online" dabayega aur code dalega.':'Dost ko link bhejo. WhatsApp par bhej kar isi page par wapas aao, tabhi dost jud payega.'}
   else setTimeout(()=>{if(live()&&mode==='demo'){busy(false);note('Room '+code+' abhi nahi mila, dhoondhna chalu hai. Dost se bolo ki room wala page khol kar rakhe. Code bhi dekh lo.')}},9000)
  }catch(e){if(!live())return;leave();show('online');note(inClaude?'Online connect nahi ho paya. Dono ko Claude me sign in hona chahiye aur dost ko Share se invite karna hoga.':'Connection nahi ban paya. Code aur internet check karke phir try karo.')}}
-const busy=v=>{for(const i of['bHost','bJoin'])$(i).disabled=v};
+const busy=v=>{for(const i of['bHost','bHost3','bJoin'])$(i).disabled=v};
 const note=t=>{$('note').textContent=t};
 function leave(){attempt++;hush();net?.close();net=null;toMenu()}
 
@@ -683,6 +688,7 @@ $('bLocal').onclick=()=>{wake();begin('local')};
 $('bOnline').onclick=()=>{wake();show('online');note('');rooms()};
 $('bBack').onclick=leave;$('quit').onclick=leave;$('bMenu').onclick=leave;
 $('bHost').onclick=()=>{wake();connect(code4(),true)};
+$('bHost3').onclick=()=>{wake();connect('L'+code4().slice(1),true)};
 $('bJoin').onclick=()=>{wake();const c=$('codeIn').value.trim().toUpperCase();if(!/^[A-Z]{4}$/.test(c)){note('4 akshar ka code likho.');return}connect(c,false)};
 $('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('bJoin').click()});
 $('copy').onclick=async()=>{const c=$('code').textContent,t=inClaude?'Bo Kaata khelo mere saath! Room code: '+c:location.href.split('#')[0]+'#r-'+c;try{await navigator.clipboard.writeText(t);note('Copy ho gaya. Dost ka intezaar hai...')}catch{note('Copy nahi hua, code dekh kar bhej do.')}};
@@ -694,13 +700,15 @@ async function rooms(){if(!inClaude||watching)return;watching=true;const room=aw
 
 /* ---------- 3D chhat: its own file, loaded only when asked for. This game stands still meanwhile. ---------- */
 let roof=false;
-const chhat={KITES,FREE,tex,noise,clamp,store,wake,tone,crowd:()=>crowd(),announce,credit,toasts,meUi,skin:()=>skin,dye:()=>LINES[P.m][1],dyeAny:()=>LINES[1+Math.random()*(LINES.length-2)|0][1],look:()=>WX[M.wx][2],
+const chhat={KITES,FREE,tex,noise,clamp,store,wake,tone,crowd:()=>crowd(),announce,credit,toasts,meUi,me:()=>myName(),skin:()=>skin,dye:()=>LINES[P.m][1],dyeAny:()=>LINES[1+Math.random()*(LINES.length-2)|0][1],look:()=>WX[M.wx][2],
  ac:()=>ac,thud(v){if(!ac||muted)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(48,t+.07);g.gain.setValueAtTime(v*3,t);g.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.11)},
  scrape(on,pull){if(!ac||!scr)return;scr.gain.setTargetAtTime(on&&!muted?.05+.05*(pull||0):0,ac.currentTime,.04);if(air[0])air[0].gain.setTargetAtTime(roof&&!muted?.05:0,ac.currentTime,.4)},
- closed(){roof=false;then=performance.now();chhat.scrape(false,0);pickUi();show('menu')}};
+ closed(){roof=false;then=performance.now();chhat.scrape(false,0);leave()}};
+const roofFiles=async()=>{if(!self.THREE)await script('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');if(!self.CHHAT)await script('chhat.js?v='+BUILD).catch(()=>script('chhat.js'))};
+const noRoof=e=>{console.error(e);roof=false;for(const q of['c3','r3'])$(q)?.remove();document.body.classList.remove('in3d')};
 $('bRoof').onclick=async()=>{const b=$('bRoof'),old=b.innerHTML;if(roof)return;wake();b.disabled=true;b.textContent='Chhat taiyar ho rahi hai...';await new Promise(r=>setTimeout(r,60));
- try{if(!self.THREE)await script('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');if(!self.CHHAT)await script('chhat.js?v='+BUILD).catch(()=>script('chhat.js'));if(mode!=='demo'||net||$('menu').hidden)return;roof=true;CHHAT(chhat)}
- catch(e){console.error(e);roof=false;for(const q of['c3','r3'])$(q)?.remove();document.body.classList.remove('in3d');toast('3D chhat is phone par nahi khuli. Baaki game chalega.',0)}
+ try{await roofFiles();if(mode!=='demo'||net||$('menu').hidden)return;roof=true;CHHAT(chhat)}
+ catch(e){noRoof(e);toast('3D chhat is phone par nahi khuli. Baaki game chalega.',0)}
  finally{b.innerHTML=old;b.disabled=false}};
 
 /* ---------- loop ---------- */
