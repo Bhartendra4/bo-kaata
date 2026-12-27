@@ -212,7 +212,7 @@ function fall(i,dt){const k=K[i];k.spin+=dt*2.4;k.x+=(wind*120+Math.sin(k.spin*2
 /* ---------- referee: only one side decides cuts and score ---------- */
 function force(i){const k=K[i];return(.45+Math.min(1,Math.hypot(k.vx,k.vy)/450))*(k.pull?(k.L>LMIN+3?1.9:1.1):k.slack?(k.L<LMAX-3?.8:.5):1)*(k.y<K[1-i].y-20?1.2:1)*(M.pw[i]>0?2:1)}
 const soak=k=>k.slack?(k.L<LMAX-3?.5:.95):k.pull?1.2:1;
-function lose(i){M.cut=i;M.ph='cut';M.t=3;M.pk=null;if(i>=0)M.sc[1-i]++}
+function lose(i){M.cut=i;M.ph='cut';M.t=i<0?3:5;M.pk=null;if(i>=0)M.sc[1-i]++}
 function ref(dt){
  if(mode==='demo'){M.hp=[100,100];return}
  if(M.ph==='over')return;
@@ -250,7 +250,7 @@ function react(){
  if(M.ph!==lastPh){lastPh=M.ph;
   if(M.ph==='play'){shout('Udao!');tone(660,.25)}
   if(M.ph==='cut'){if(M.cut<0)shout('Barabar!','Is round me koi nahi kata',2.6);
-   else{shout('Bo Kaata!',names[1-M.cut]+' ne patang kaat di',2.8);K[M.cut].spin=0;shake=calm?0:1;burst(K[M.cut].x,K[M.cut].y,40);cheer();try{navigator.vibrate?.(180)}catch{}}}
+   else{shout('Bo Kaate!',names[M.cut]+' ki patang kat gayi! Charkhi lapet, '+names[M.cut]+'!',4.6);K[M.cut].spin=0;shake=calm?0:1;burst(K[M.cut].x,K[M.cut].y,40);crowd();announce(names[M.cut]);try{navigator.vibrate?.(180)}catch{}}}
   if(M.ph==='over'){const w=M.win,alone=mode==='local';$('endT').textContent=alone?names[w]+' jeet gaya!':w===me?'Tum jeet gaye!':names[w]+' jeet gaya!';
    $('endS').textContent=`Score ${M.sc[0]} - ${M.sc[1]}`;$('bAgain').disabled=false;$('bAgain').textContent='Phir se khelo';$('end').hidden=false;shoutT=0;$('shout').textContent=''}}
  if(lastPk&&!M.pk&&M.ph==='play'){tone(880,.1);tone(1175,.18,.1)}lastPk=M.pk}
@@ -259,9 +259,29 @@ function burst(x,y,n){if(calm)n=n>9?9:0;for(let i=0;i<n&&sparks.length<160;i++){
 /* ---------- sound ---------- */
 let ac,scr;
 function wake(){if(!ac){try{ac=new(self.AudioContext||self.webkitAudioContext)();const b=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-  const s=ac.createBufferSource(),f=ac.createBiquadFilter();s.buffer=b;s.loop=true;f.type='bandpass';f.frequency.value=2600;f.Q.value=3;scr=ac.createGain();scr.gain.value=0;s.connect(f).connect(scr).connect(ac.destination);s.start()}catch{ac=null}}ac?.resume?.().catch?.(()=>{})}
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter();s.buffer=b;s.loop=true;f.type='bandpass';f.frequency.value=2600;f.Q.value=3;scr=ac.createGain();scr.gain.value=0;s.connect(f).connect(scr).connect(ac.destination);s.start()}catch{ac=null}}ac?.resume?.().catch?.(()=>{});
+ if(talk&&!talkOk){talkOk=true;try{talk.getVoices();const u=new SpeechSynthesisUtterance(' ');u.volume=0;talk.speak(u)}catch{}}}
 function tone(f,d,at=0,type='triangle'){if(!ac||muted)return;const t=ac.currentTime+at,o=ac.createOscillator(),v=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);v.gain.setValueAtTime(.18,t);v.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+d)}
-function cheer(){[0,.16,.32,.42,.52].forEach((t,i)=>{tone(i%2?150:95,.2,t,'sine');tone([523,659,784,784,1047][i],.2,t)})}
+/* the rooftop crowd: a dozen voices shouting "Bo - Kaa - Te", then dhol, whistles and cheering */
+function crowd(c=ac){if(!c||muted)return;const t=c.currentTime+.02,out=c.createDynamicsCompressor(),vol=c.createGain();vol.gain.setValueAtTime(1.2,t);vol.gain.setValueAtTime(1.2,t+1.75);vol.gain.linearRampToValueAtTime(.5,t+2.1);out.connect(vol).connect(c.destination);
+ const buf=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ const hiss=(at,len,f,q,v)=>{const n=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain();n.buffer=buf;n.loop=true;b.type='bandpass';b.frequency.value=f;b.Q.value=q;g.gain.setValueAtTime(.0001,t+at);g.gain.linearRampToValueAtTime(v,t+at+len*.15);g.gain.exponentialRampToValueAtTime(.0001,t+at+len);n.connect(b).connect(g).connect(out);n.start(t+at,Math.random());n.stop(t+at+len+.05)};
+ const mouth=c.createGain(),env=c.createGain();env.gain.setValueAtTime(0,t);
+ for(const[a,b,v]of[[0,.3,.9],[.4,1.02,1.25],[1.1,1.75,1]]){env.gain.setValueAtTime(0,t+a);env.gain.linearRampToValueAtTime(v,t+a+.045);env.gain.setValueAtTime(v,t+b-.12);env.gain.linearRampToValueAtTime(0,t+b)}
+ [[[470,780,430],1],[[820,1250,2050],.75],[[2500,2650,2800],.3]].forEach(([f,v])=>{const b=c.createBiquadFilter(),g=c.createGain();b.type='bandpass';b.Q.value=6;b.frequency.setValueAtTime(f[0],t);b.frequency.setValueAtTime(f[1],t+.38);b.frequency.setValueAtTime(f[2],t+1.06);g.gain.value=v;mouth.connect(b).connect(g).connect(env)});env.connect(out);
+ for(let i=0;i<13;i++){const o=c.createOscillator(),g=c.createGain(),f=(i%3?135:235)*(.88+Math.random()*.34),k=t+Math.random()*.05;o.type='sawtooth';o.frequency.setValueAtTime(f,k);o.frequency.linearRampToValueAtTime(f*1.38,k+.7);o.frequency.linearRampToValueAtTime(f*1.12,k+1.75);g.gain.value=.2;o.connect(g).connect(mouth);o.start(k);o.stop(t+1.85)}
+ hiss(.35,.07,1900,1.5,.9);hiss(1.05,.06,3800,1.5,.8);
+ hiss(1.2,3.4,1100,.7,.16);hiss(1.5,3,2300,1.2,.07);
+ const hit=(at,f,v)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(f*1.7,t+at);o.frequency.exponentialRampToValueAtTime(f,t+at+.07);g.gain.setValueAtTime(v,t+at);g.gain.exponentialRampToValueAtTime(.001,t+at+.24);o.connect(g).connect(out);o.start(t+at);o.stop(t+at+.26)};
+ for(let b=0;b<6;b++){const a=.05+b*.62;hit(a,72,.8);hit(a+.21,185,.35);hit(a+.31,185,.3);hit(a+.42,82,.6)}
+ for(const[a,f]of[[1.15,2300],[1.9,2700],[2.9,2450]]){const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(f*.75,t+a);o.frequency.linearRampToValueAtTime(f*1.25,t+a+.16);o.frequency.linearRampToValueAtTime(f*.9,t+a+.42);g.gain.setValueAtTime(.0001,t+a);g.gain.linearRampToValueAtTime(.07,t+a+.05);g.gain.linearRampToValueAtTime(.0001,t+a+.45);o.connect(g).connect(out);o.start(t+a);o.stop(t+a+.5)}}
+/* the announcer uses the device's own Hindi voice, so any name works */
+const talk=self.speechSynthesis;let lines=[],talkOk=false;
+function hush(){lines=[];try{talk?.cancel()}catch{}}
+function announce(name){if(!talk||muted)return;const all=talk.getVoices(),hi=all.filter(v=>/^hi/i.test(v.lang)),v=hi.find(v=>/google|enhanced|premium|natural|neural/i.test(v.name))||hi[0]||(all.length?all.find(v=>/^en.IN/i.test(v.lang)):null),dev=!!hi.length||!all.length;
+ const n=dev?({Khiladi:'खिलाड़ी',Computer:'कंप्यूटर',Dost:'दोस्त','Player 2':'प्लेयर टू'})[name]||name:name;
+ const say=dev?[['बो काटे!',1.05,1.5],[n+' की पतंग कट गई!',1.2,1.35],['चरखी लपेट, '+n+'! चरखी लपेट!',1.15,1.55]]:[['Bo kaatay!',1.05,1.5],[n+' kee patang cut guyee!',1.15,1.35],['Charkhee luh-pate, '+n+'! Charkhee luh-pate!',1.1,1.5]];
+ hush();lines=say.map(([t,rate,pitch])=>{const u=new SpeechSynthesisUtterance(t);u.lang=dev?'hi-IN':'en-IN';if(v)u.voice=v;u.rate=rate;u.pitch=pitch;u.volume=1;return u});const q=lines;setTimeout(()=>{if(q===lines&&!muted)q.forEach(u=>talk.speak(u))},90)}
 
 /* ---------- drawing ---------- */
 let S=1,OX=0,OY=0,vw=0,vh=0,back,stage=null;const bakes=new Map();
@@ -545,7 +565,7 @@ async function connect(code,host){const my=++attempt;net?.close();net=null;busy(
  }catch(e){if(!live())return;leave();show('online');note(inClaude?'Online connect nahi ho paya. Dono ko Claude me sign in hona chahiye aur dost ko Share se invite karna hoga.':'Connection nahi ban paya. Code aur internet check karke phir try karo.')}}
 const busy=v=>{for(const i of['bHost','bJoin'])$(i).disabled=v};
 const note=t=>{$('note').textContent=t};
-function leave(){attempt++;net?.close();net=null;toMenu()}
+function leave(){attempt++;hush();net?.close();net=null;toMenu()}
 
 /* ---------- screens ---------- */
 let skin=clamp(+store.get('bk-skin')||0,0,NK-1)|0;
@@ -572,7 +592,7 @@ $('bJoin').onclick=()=>{wake();const c=$('codeIn').value.trim().toUpperCase();if
 $('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('bJoin').click()});
 $('copy').onclick=async()=>{const c=$('code').textContent,t=inClaude?'Bo Kaata khelo mere saath! Room code: '+c:location.href.split('#')[0]+'#r-'+c;try{await navigator.clipboard.writeText(t);note('Copy ho gaya. Dost ka intezaar hai...')}catch{note('Copy nahi hua, code dekh kar bhej do.')}};
 $('bAgain').onclick=()=>{if(boss()&&mode!=='host'){M=fresh(M.mn+1);return}again=M.mn;$('bAgain').disabled=true;$('bAgain').textContent='Dost ka intezaar...'};
-$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Awaaz chalu':'Awaaz band'};
+$('mute').onclick=()=>{muted=!muted;if(muted)hush();$('mute').textContent=muted?'Awaaz chalu':'Awaaz band'};
 let watching=false;
 async function rooms(){if(!inClaude||watching)return;watching=true;const room=await lobby();if(!room)return;
  room.onPeers(({peers})=>{$('open').replaceChildren(...peers.filter(p=>!p.sameTab&&/^[A-Z]{4}$/.test(p.presence.open||'')).slice(0,4).map(p=>{const b=document.createElement('button');b.className='main';b.style.background='#0b6f86';b.textContent=str(p.presence.n,'Dost')+' ke room me jao';b.onclick=()=>{wake();connect(p.presence.open,false)};return b}))},()=>{})}
