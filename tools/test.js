@@ -1,0 +1,39 @@
+/* Automatic checks of the game rules. Runs inside the game's own scope: see tools/make.py. */
+{const out=[],ok=(n,v,i='')=>out.push((v?'ok   ':'FAIL ')+n+(i===''?'':' ['+i+']')),near=(a,b,e)=>Math.abs(a-b)<=e;
+const fakeInput=(i,x,y,pull,slack)=>Object.assign(inp[i],{x,y,pull,slack});
+const setup=(wx,z=1,mt=0,L=120)=>{begin('bot');gear=[{z,mt},{z:1,mt:0}];K=[kite(0),kite(1)];M.wx=wx;M.ph='play';M.t=60;K[0].L=L;clock=100};
+const run=(sec,wd,f=()=>{})=>{for(let t=0;t<sec;t+=1/60){clock+=1/60;wind=wd;fly(0,1/60);f()}};
+try{
+ /* wind */
+ mode='bot';for(let w=0;w<WX.length;w++){M.wx=w;let hi=0,both=[0,0],bad=0;for(let i=0;i<9000;i++){clock=i/30;const v=blow();if(!(Math.abs(v)<=2))bad++;hi=Math.max(hi,Math.abs(v));both[v>0?1:0]++}ok('hawa '+WX[w][0],!bad&&both[0]&&both[1],(hi*18).toFixed()+' km/h')}
+ setup(0);run(1,1.2);const mid=K[0].x;setup(0,2);run(1,1.2);ok('badi patang ko hawa zyada le jati hai',K[0].x>mid&&mid>SP[0][0],(mid-290).toFixed()+' vs '+(K[0].x-290).toFixed());
+ setup(4);K[0].x=600;run(3,2,()=>fakeInput(0,-1,0,0,0));ok('toofan me bhi hawa ke khilaf ud sakte hain',K[0].x<600,K[0].x.toFixed());
+ /* tension */
+ setup(0);run(1.2,.8,()=>fakeInput(0,0,0,0,1));const lo=K[0].T;setup(0);run(1.2,.8,()=>fakeInput(0,1,0,1,0));const hi=K[0].T;ok('dheel me dor dheeli, kheench me tight',lo<.25&&hi>.7,lo.toFixed(2)+' / '+hi.toFixed(2));ok('halki hawa me kheench surakshit',hi<FRAY);
+ setup(4,2);run(1.2,1.9,()=>fakeInput(0,1,0,1,0));ok('toofan me kheench se dor tight',K[0].T>FRAY,K[0].T.toFixed(2));
+ cross=null;const h0=M.hp[0];for(let i=0;i<60;i++)ref(1/60);ok('tight dor ghisti hai, par dheere',M.hp[0]<h0&&M.hp[0]>h0-6,(h0-M.hp[0]).toFixed(1));
+ /* rain */
+ const y=(wx,mt)=>{setup(wx,1,mt);run(2,.8,()=>fakeInput(0,0,0,0,0));return K[0].y};ok('baarish me kagaz bhaari, plastic nahi',y(2,0)>y(0,0)+20&&near(y(2,1),y(0,1),6),(y(2,0)-y(0,0)).toFixed());
+ /* string length */
+ setup(0);run(8,.7,()=>{K[0].st=100;fakeInput(0,0,0,0,1)});ok('dheel 400 m tak',K[0].L===LMAX);run(8,.7,()=>{K[0].st=100;fakeInput(0,0,0,1,0)});ok('kheench 30 m tak',K[0].L===LMIN);
+ /* fair cuts */
+ const pw=z=>{setup(0,z);K[0].T=.5;return force(0)};ok('size ka asar chhota hai',pw(2)/pw(0)<1.3,(pw(2)/pw(0)).toFixed(2));
+ /* referee */
+ setup(6);M.hp=[50,0];ref(.016);ok('cut par point milta hai',M.ph==='cut'&&M.cut===1&&M.sc[0]===1);const w0=M.wx;M.t=0;ref(.016);ok('naye round me naya mausam',M.ph==='ready'&&M.rd===2&&M.wx===(w0+1)%7);
+ M.ph='cut';M.t=0;M.sc=[3,1];ref(.016);ok('3 round par match khatam',M.ph==='over'&&M.win===0);
+ /* network: old and broken messages */
+ begin('guest');const base={q:1,n:'Ravi',s:3,k:[300,400,0,0,0,0,90,150]};heard({...base,m:{mn:1,rd:1,ph:'play',t:50,hp:[90,80],sc:[0,0],cut:-1,win:-1,pw:[0,0],pk:null,w:.5}});ok('purane version ka message chalta hai',M.wx===0&&gear[0].z===1&&gear[0].mt===0&&names[0]==='Ravi'&&M.hp[1]===80);
+ heard({...base,q:2,z:99,mt:'x',m:{wx:1e9,mn:1,rd:1,ph:'play',t:50,hp:[NaN,'a'],w:'z'}});ok('kharab message se game nahi tootta',M.wx===6&&gear[0].z===2&&gear[0].mt===0&&wind===0&&M.hp.every(isFinite));draw();
+ begin('host');gear[0]={z:2,mt:1};M.wx=4;wind=1.23;const p=JSON.parse(JSON.stringify(pack()));ok('naye fields jaate hain',p.z===2&&p.mt===1&&p.m.wx===4&&p.m.w===1.23,JSON.stringify(p).length+' bytes');
+ /* every kite and weather draws */
+ begin('bot');for(let i=0;i<NK;i++){skins=[i,(i+1)%NK];M.wx=i%7;draw()}ok('40 patangein aur 7 mausam draw hote hain',NK===40);
+ begin('local');ok('2 player me dono barabar',gear[0].z===gear[1].z&&gear[0].mt===gear[1].mt);
+ begin('bot');M.wx=0;lesson(1);ok('controls lesson khulta hai',coach===1&&!$('coach').hidden);lesson(0);
+ /* whole computer matches, fast: they end, and no size or paper is far stronger */
+ const play=(a,b)=>{begin('bot');gear=[a,b];K=[kite(0),kite(1)];let n=0;while(M.ph!=='over'&&n++<60*60*12){clock+=1/60;wind=blow();bot(0,1/60);bot(1,1/60);for(const i of[0,1])M.cut===i?fall(i,1/60):fly(i,1/60);cross=M.ph==='play'?meet():null;const r0=key();ref(1/60);if(key()!==r0)K=[kite(0),kite(1)]}return[M.ph==='over',M.sc[0],M.sc[1],n/60]};
+ const cup=(a,b,n=24)=>{let w=0,t=0,sec=0,end=0;for(let i=0;i<n;i++){const s=i&1,q=s?play(b,a):play(a,b);end+=q[0];w+=q[1+s];t+=q[1]+q[2];sec+=q[3]}return{w:w/t,sec:sec/n,end:end===n}};
+ const G=(z,mt=0)=>({z,mt}),c0=cup(G(1),G(1));ok('computer ke match khatam hote hain',c0.end,c0.sec.toFixed()+' s, barabar '+(c0.w*100).toFixed()+'%');
+ for(const[n,a]of[['chhoti',G(0)],['badi',G(2)],['plastic',G(1,1)]]){const c=cup(a,G(1));ok(n+' patang ka balance',c.w>.3&&c.w<.7,(c.w*100).toFixed()+'% round jeete')}
+}catch(e){out.push('FAIL error '+e.stack)}
+toMenu();window.RESULT=out}
+{window.SCENE=(w,m='bot')=>{begin(m);M.wx=w;M.ph='play';M.t=48;M.hp=[72,45]};window.CUT=()=>{M.hp[1]=0};window.STATE=()=>({w:wind,wx:M.wx,look:stage?.look,ph:M.ph,rd:M.rd,T:K.map(k=>k.T)})}

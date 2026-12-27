@@ -1,0 +1,82 @@
+# Bo Kaata: audit aur upgrade plan
+
+28 December 2026. Audit commit `4f83e1d` par hua.
+
+## Seedha jawab
+
+- Game ko GTA 6 jaisa browser me nahi banaya ja sakta. Wo hazaaron logon ki team, saalon ka kaam aur 100 GB se bade assets hain. Ye game phone par 1 second me khulta hai aur 1 MB se chhota hai.
+- Jo ho sakta hai: bahut sundar, realistic lighting wala patangbaazi game, jisme asli hawa, mausam, chhaton par ghoomna, profile, public rooms aur leaderboard ho.
+- Brief kuch cheezein maujood maan kar chalta hai jo abhi hain nahi: **real-time 3D engine, login (authentication), server aur database**.
+
+## 1. Abhi kya hai
+
+| Hissa | Haalat |
+|---|---|
+| Engine | Koi engine nahi. Ek `index.html` me plain JavaScript aur 2D canvas |
+| 3D look | Three.js se pehle se bani photo (`tall.webp`, `wide.webp`). Isi wajah se camera hil nahi sakta aur sheher me ghooma nahi ja sakta |
+| Physics | 2D, screen ke hisaab se. Dor ki lambai 30 se 400 m. Hawa sirf halka sa dhakka thi |
+| Multiplayer | 1v1 room code. Pehle public MQTT relay (EMQX, HiveMQ), phir ho sake to seedha WebRTC |
+| Faisla kaun karta hai | Room banane wale ka phone (host). Server nahi hai |
+| Login | Nahi hai. Naam khiladi khud likhta hai |
+| Player data | Sirf phone me: `bk-name`, `bk-skin`, `bk-voice`, `bk-learnt` |
+| Awaaz | Game me banayi gayi bheed, dhol, seeti, aur Hindi engine `voice.js` |
+| Hosting | GitHub Pages, sirf static files |
+| Automatic tests | Ek bhi nahi tha |
+
+## 2. Khatre
+
+1. **Cheating:** host apna phone badal kar score badal sakta hai. Asli anti-cheat server ke bina namumkin hai.
+2. **Public relay:** free hai, par guarantee nahi. Naam aur game data wahan se guzarta hai.
+3. **Purana version:** host naya aur dost purana version khole to match bigad sakta hai. Har naya network field optional hona chahiye.
+4. **Real-time 3D:** purane phone par 3D sheher banne me 5 se 27 second lage the. Khula sheher sirf kam detail aur LOD ke saath chalega.
+5. **voice.js:** GPL v3 license me hai. Game bechna ho to pehle ise badalna hoga.
+
+## 3. Brief ka har hissa
+
+| Maang | Browser me? | Phase |
+|---|---|---|
+| Hawa, tension, wajan, size, mausam | Haan | 1 |
+| Din, raat, baarish, toofan | Haan | 1 |
+| Global illumination, ambient occlusion | Haan, pehle se bana kar | 1 |
+| Coins, missions, inaam, profile, dukaan | Haan, pehle phone me, baad me server par | 2 |
+| Bheed ka reaction, NPC patangbaaz | Haan | 2 |
+| Public rooms, live count, leaderboard, spectator, anti-cheat | Sirf server ke saath | 3 |
+| Voice chat | Haan, WebRTC. Kuch network par TURN server chahiye | 4 |
+| Chalne wale 3D log, chhat se chhat jaana | Haan, stylised-realistic quality me | 5 |
+| Gaadiyan, bazaar, sadak | Chhota mohalla haan, poora sheher nahi | 6 |
+| Kapdon aur baalon ki asli physics, chehre ki baareeki | Nahi, phone browser me nahi | - |
+| GTA 6 jaisi photorealism | Nahi | - |
+
+## 4. Phases
+
+**Phase 1: Asli hawa aur mausam** (is baar)
+- Disha, raftaar aur jhonke wali hawa, screen par indicator
+- Dor ka tension: dheeli dor jhoolti hai, zyada tight dor ghisti hai
+- Patang ke 3 size aur 2 material, sabke apne fayde-nuksaan
+- Subah, dopahar, shaam, raat, badal, baarish, toofan. Har round me badalta hai
+- Asli aasmaan ki roshni wale shadows, balcony, taar, raat me jalti khidkiyan
+- Pehla automatic test
+
+**Phase 2: Tarakki aur inaam.** Profile, coins, daily missions, achievements, patang kholna, nayi menu. Purani 40 patangein sabke liye khuli rahengi.
+
+**Phase 3: Server.** Public aur private rooms, live count, leaderboard, spectator, server par faisla. Purana room code chalta rahega. *Iske liye tumhara hosting account chahiye.*
+
+**Phase 4: Voice chat aur invites.**
+
+**Phase 5: Real-time 3D chhat.** Alag "3D mode" ki tarah, taaki purana game kabhi na toote. Chalna, daudna, chhat badalna, kapde chunna.
+
+**Phase 6: Mohalla.** Galiyan, dukaanein, gaadiyan, log, bheed ka control.
+
+**Phase 7: Speed aur tyohaar.** Graphics settings, LOD, Makar Sankranti event.
+
+## 5. Suraksha ke niyam
+
+- Har phase alag commit me, aur `4f83e1d` par kabhi bhi lauta ja sakta hai.
+- Purane `bk-` data ki keys nahi badlengi.
+- Naye network fields optional rahenge.
+- Har phase ke baad: online match, 2 player, computer, lesson, awaaz aur rejoin ka test.
+
+## 6. Tumhare faisle
+
+1. **Web ya Unity/Unreal?** Link bhej kar turant khelna chahiye to web. Sach me console jaisa open world chahiye to alag project, team aur budget lagega.
+2. **Server:** Phase 3 se pehle hosting account tumhe banana hoga.
