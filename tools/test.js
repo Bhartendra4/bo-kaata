@@ -89,3 +89,5 @@ toMenu();window.RESULT=out}
  /* rubbish from a stranger must not break anything */
  const x0=n;for(const bad of[null,5,{},{r:3,q:1e9,p:[NaN,'a',null],w:[99,-1],k:[1e9,'<b>','x'],l:['__proto__',1e12],h:7},{r:3,q:1e9+1,p:[],w:[],k:{},n:{}}])G[0].heard(bad);run(5);const pp=G[0].pal();ok('kharab data se kuch nahi toot-ta',[pp.x,pp.y,pp.z].every(isFinite));G[0].again();
  G[1].close();run2();function run2(){for(let k=0;k<200;k++)G[0].tick(1/60)}ok('connection rukne par pech ruk jata hai',G[0].duo().apart>2.5&&!G[0].state().foe);G[0].lonely('Dost game se chala gaya.');for(let k=0;k<60;k++)G[0].tick(1/60);ok('dost jaane par bhi game chalta hai',!G[0].pal());G[0].close();document.body.classList.remove('in3d');return out}}
+/* opens 3D as a guest whose friend is only a stream of made-up messages, to measure speed with one renderer */
+window.DUOOPEN=()=>{roof=true;CHHAT(chhat,{host:false,send(){}})};
