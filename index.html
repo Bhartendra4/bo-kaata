@@ -94,6 +94,7 @@ ul{margin:4px 0;padding-left:20px}
  <button class="main" id="bOnline">Dost ke saath online</button>
  <div class="row"><button id="bLocal">2 player, ek device</button><button id="bBot">Computer se practice</button></div>
  <button class="soft" id="bLearn">Controls seekho</button>
+ <div class="row"><button class="soft" data-v="check">Awaaz check karo</button><button class="soft" data-v="swap"></button></div>
  <details><summary>Kaise khelein</summary><ul>
   <li>Mobile: screen par ungli ghaseet kar patang udao. Laptop: arrow keys ya WASD.</li>
   <li>Apni dor saamne wale ki dor ke upar se le jao, pech lag jayega.</li>
@@ -119,6 +120,7 @@ ul{margin:4px 0;padding-left:20px}
  </div>
  <div id="wait" hidden style="display:grid;gap:10px"><p>Dost ko ye room code batao</p><div id="code"></div><p id="how"></p><button class="soft" id="copy">Copy karo</button></div>
  <p id="note" role="status"></p>
+ <div class="row"><button class="soft" data-v="check">Awaaz check karo</button><button class="soft" data-v="swap"></button></div>
  <button class="soft" id="bBack">Wapas</button>
  <span style="margin-bottom:auto"></span>
 </section>
@@ -127,6 +129,7 @@ ul{margin:4px 0;padding-left:20px}
 
 <script>
 {
+const BUILD=6;/* raise on every release: open pages then refresh themselves */
 const $=id=>document.getElementById(id), cv=$('cv'), g=cv.getContext('2d');
 const W=1100,H=1150,AX=[260,840],AY=1062,SP=[[290,520],[810,520]],LMIN=30,LMAX=400,WINS=3,TIME=60;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -246,7 +249,7 @@ function shout(t,s='',d=1.2){$('shout').textContent=t;if(s){const e=document.cre
 function react(){
  if(mode==='demo')return;
  if(key()!==lastKey){lastKey=key();lastPh='';lastN=0;for(const i of[0,1])if(mine(i)||mode==='host')K[i]=kite(i);else Object.assign(K[i],{spin:0});sparks=[];$('end').hidden=true}
- if(M.ph==='ready'){const n=Math.ceil(M.t);if(n!==lastN&&n>0&&n<4){lastN=n;shout(n,'Round '+M.rd,1);tone(330,.12)}}
+ if(M.ph==='ready'){const n=Math.ceil(M.t);if(n!==lastN&&n>0&&n<4){if(n===2)names.forEach(ready);lastN=n;shout(n,'Round '+M.rd,1);tone(330,.12)}}
  if(M.ph!==lastPh){lastPh=M.ph;
   if(M.ph==='play'){shout('Udao!');tone(660,.25)}
   if(M.ph==='cut'){if(M.cut<0)shout('Barabar!','Is round me koi nahi kata',2.6);
@@ -258,7 +261,7 @@ function burst(x,y,n){if(calm)n=n>9?9:0;for(let i=0;i<n&&sparks.length<160;i++){
 
 /* ---------- sound ---------- */
 let ac,scr;
-function wake(){if(!ac){try{ac=new(self.AudioContext||self.webkitAudioContext)();const b=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+function wake(){if(!ac){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}try{ac=new(self.AudioContext||self.webkitAudioContext)();const b=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   const s=ac.createBufferSource(),f=ac.createBiquadFilter();s.buffer=b;s.loop=true;f.type='bandpass';f.frequency.value=2600;f.Q.value=3;scr=ac.createGain();scr.gain.value=0;s.connect(f).connect(scr).connect(ac.destination);s.start()}catch{ac=null}}ac?.resume?.().catch?.(()=>{});
  if(talk&&!talkOk){talkOk=true;try{talk.getVoices();const u=new SpeechSynthesisUtterance(' ');u.volume=0;talk.speak(u)}catch{}}}
 function tone(f,d,at=0,type='triangle'){if(!ac||muted)return;const t=ac.currentTime+at,o=ac.createOscillator(),v=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);v.gain.setValueAtTime(.18,t);v.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+d)}
@@ -275,13 +278,37 @@ function crowd(c=ac){if(!c||muted)return;const t=c.currentTime+.02,out=c.createD
  const hit=(at,f,v)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(f*1.7,t+at);o.frequency.exponentialRampToValueAtTime(f,t+at+.07);g.gain.setValueAtTime(v,t+at);g.gain.exponentialRampToValueAtTime(.001,t+at+.24);o.connect(g).connect(out);o.start(t+at);o.stop(t+at+.26)};
  for(let b=0;b<6;b++){const a=.05+b*.62;hit(a,72,.8);hit(a+.21,185,.35);hit(a+.31,185,.3);hit(a+.42,82,.6)}
  for(const[a,f]of[[1.15,2300],[1.9,2700],[2.9,2450]]){const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(f*.75,t+a);o.frequency.linearRampToValueAtTime(f*1.25,t+a+.16);o.frequency.linearRampToValueAtTime(f*.9,t+a+.42);g.gain.setValueAtTime(.0001,t+a);g.gain.linearRampToValueAtTime(.07,t+a+.05);g.gain.linearRampToValueAtTime(.0001,t+a+.45);o.connect(g).connect(out);o.start(t+a);o.stop(t+a+.5)}}
-/* the announcer uses the device's own Hindi voice, so any name works */
-const talk=self.speechSynthesis;let lines=[],talkOk=false;
-function hush(){lines=[];try{talk?.cancel()}catch{}}
-function announce(name){if(!talk||muted)return;const all=talk.getVoices(),hi=all.filter(v=>/^hi/i.test(v.lang)),v=hi.find(v=>/google|enhanced|premium|natural|neural/i.test(v.name))||hi[0]||(all.length?all.find(v=>/^en.IN/i.test(v.lang)):null),dev=!!hi.length||!all.length;
- const n=dev?({Khiladi:'खिलाड़ी',Computer:'कंप्यूटर',Dost:'दोस्त','Player 2':'प्लेयर टू'})[name]||name:name;
- const say=dev?[['बो काटे!',1.05,1.5],[n+' की पतंग कट गई!',1.2,1.35],['चरखी लपेट, '+n+'! चरखी लपेट!',1.15,1.55]]:[['Bo kaatay!',1.05,1.5],[n+' kee patang cut guyee!',1.15,1.35],['Charkhee luh-pate, '+n+'! Charkhee luh-pate!',1.1,1.5]];
- hush();lines=say.map(([t,rate,pitch])=>{const u=new SpeechSynthesisUtterance(t);u.lang=dev?'hi-IN':'en-IN';if(v)u.voice=v;u.rate=rate;u.pitch=pitch;u.volume=1;return u});const q=lines;setTimeout(()=>{if(q===lines&&!muted)q.forEach(u=>talk.speak(u))},90)}
+/* ---------- the announcer ----------
+   First choice is the phone's own Hindi voice. If it stays silent, voice.js (a small Hindi speech engine) speaks through the game's own sound, so it works on every phone. */
+const talk=self.speechSynthesis;let lines=[],talkOk=false,own=store.get('bk-voice')==='game',engine=null,askId=0,turn=0,live=[];
+const waiting=new Map(),clips=new Map();
+function clip(text,pitch){const k=pitch+text;if(clips.has(k))return clips.get(k);
+ if(engine===null)try{engine=new Worker('voice.js');engine.onmessage=({data})=>{const f=waiting.get(data.id);waiting.delete(data.id);f?.(data.wav||null)};engine.onerror=()=>{engine=false;for(const f of waiting.values())f(null);waiting.clear()}}catch{engine=false}
+ const p=(engine?new Promise(y=>{const id=++askId;waiting.set(id,y);engine.postMessage({id,text,opt:{pitch,speed:172}})}):Promise.resolve(null)).then(w=>w&&ac?ac.decodeAudioData(w):null).catch(()=>null);
+ clips.set(k,p);p.then(b=>{if(!b)clips.delete(k)});return p}
+const KNOWN={khiladi:'खिलाड़ी',computer:'कम्प्यूटर',dost:'दोस्त्',player:'प्लेयर्',rahul:'राहुल्',raju:'राजू',raj:'राज्',ram:'राम्',rani:'रानी',radha:'राधा',akash:'आकाश्',bhartendra:'भारतेन्द्र',sanjay:'सन्जय्',ajay:'अजय्',vijay:'विजय्',anil:'अनिल्',amit:'अमित्',aarav:'आरव्',karan:'करण्',mohan:'मोहन्',sohan:'सोहन्',shyam:'श्याम्',papa:'पापा',bhai:'भाई',lala:'लाला',mahesh:'महेश्',rakesh:'राकेश्',rajesh:'राजेश्',manish:'मनीष्',priya:'प्रिया',pooja:'पूजा',puja:'पूजा',neha:'नेहा',arjun:'अर्जुन्',yash:'यश्',krishna:'कृष्णा'};
+const CON={ksh:'क्ष',chh:'छ',sh:'श',ch:'च',kh:'ख',gh:'घ',jh:'झ',th:'थ',dh:'ध',ph:'फ',bh:'भ',k:'क',q:'क',c:'क',g:'ग',j:'ज',z:'ज',t:'त',d:'द',n:'न',p:'प',f:'फ',b:'ब',m:'म',y:'य',r:'र',l:'ल',v:'व',w:'व',s:'स',h:'ह',x:'क्स'},VOW={aa:'आा',ai:'ऐै',au:'औौ',ee:'ईी',ii:'ईी',oo:'ऊू',ou:'औौ',a:'अ',i:'इि',e:'एे',o:'ओो',u:'उु'};
+function hindi(name){return(name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().match(/[a-z]+|[\u0900-\u097f]+|\d+/g)||['khiladi']).map(w=>{if(!/[a-z]/.test(w))return w;if(KNOWN[w])return KNOWN[w];
+ let o='',i=0,c=false;while(i<w.length){let q='';for(const n of[3,2,1])if(CON[q=w.substr(i,n)])break;else q='';if(q){if(c)o+='्';o+=CON[q];c=true;i+=q.length;continue}
+  for(const n of[2,1])if(VOW[q=w.substr(i,n)])break;i+=q.length;const end=i>=w.length;if(end&&o)q={a:'aa',i:'ee',u:'oo'}[q]||q;o+=c?VOW[q][1]||'':VOW[q][0];c=false}return c?o+'्':o}).join(' ')}
+const cryOf=n=>{n=hindi(n);return n+' की पतंग् कट् गयी! चर्खी लपेट् '+n+'!'},CRY='बो काटे!',PITCH=[52,72,95];
+function ready(n){if(ac)for(const p of PITCH){clip(CRY,p);clip(cryOf(n),p)}}
+async function chorus(text){const my=turn,all=(await Promise.all(PITCH.map(p=>clip(text,p)))).filter(Boolean);if(my!==turn||muted||!ac||!all.length)return false;
+ const drive=ac.createWaveShaper(),lo=ac.createBiquadFilter(),cp=ac.createDynamicsCompressor(),out=ac.createGain(),echo=ac.createDelay(1),wet=ac.createGain();drive.curve=Float32Array.from({length:257},(_,i)=>Math.tanh((i/128-1)*3));lo.type='peaking';lo.frequency.value=1900;lo.gain.value=7;lo.Q.value=.8;out.gain.value=1.5;echo.delayTime.value=.17;wet.gain.value=.28;
+ drive.connect(lo).connect(cp).connect(out).connect(ac.destination);cp.connect(echo).connect(wet).connect(ac.destination);
+ all.forEach((b,i)=>{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value=i?.6:1.1;s.connect(g).connect(drive);s.start(ac.currentTime+i*.018);live.push(s)});return true}
+function hush(){turn++;lines=[];for(const s of live)try{s.stop()}catch{}live=[];try{talk?.cancel()}catch{}}
+function announce(name){hush();if(muted)return;const my=turn;chorus(CRY);let spoke=false;const byGame=()=>{if(my!==turn||muted)return;try{talk?.cancel()}catch{}chorus(cryOf(name))};
+ const all=talk?talk.getVoices():[],hi=all.filter(v=>/^hi/i.test(v.lang)),v=hi.find(v=>/google|enhanced|premium|natural|neural/i.test(v.name))||hi[0];
+ if(!own&&talk&&(v||!all.length)){const n=({Khiladi:'खिलाड़ी',Computer:'कंप्यूटर',Dost:'दोस्त','Player 2':'प्लेयर टू'})[name]||name;
+  lines=[['बो काटे!',1.05,1.5],[n+' की पतंग कट गई!',1.2,1.35],['चरखी लपेट, '+n+'! चरखी लपेट!',1.15,1.55]].map(([t,rate,pitch])=>{const u=new SpeechSynthesisUtterance(t);u.lang='hi-IN';if(v)u.voice=v;u.rate=rate;u.pitch=pitch;u.onstart=()=>{spoke=true};return u});
+  setTimeout(()=>{if(my===turn&&!muted)try{lines.forEach(u=>talk.speak(u))}catch{}},90)}
+ setTimeout(()=>{if(!spoke)byGame()},1500)}
+function voiceUi(){for(const b of document.querySelectorAll('[data-v=swap]'))b.textContent=own?'Phone ki awaaz lagao':'Game ki awaaz lagao'}
+for(const b of document.querySelectorAll('[data-v]'))b.onclick=()=>{wake();if(muted)$('mute').click();if(b.dataset.v==='swap'){own=!own;store.set('bk-voice',own?'game':'phone');voiceUi()}ready(myName());crowd();announce(myName())};voiceUi();
+/* phones pause sound when the page is left: start it again on the next touch */
+for(const t of['click','touchend','keydown'])addEventListener(t,()=>{if(!ac||ac.state!=='running')wake()},{passive:true,capture:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac)ac.resume().catch(()=>{})});
 
 /* ---------- drawing ---------- */
 let S=1,OX=0,OY=0,vw=0,vh=0,back,stage=null;const bakes=new Map();
@@ -618,6 +645,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-then)/
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(layout,120)});layout();toMenu();
 script('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js').then(()=>{stage=studio();layout()}).catch(()=>{stage=null});
 requestAnimationFrame(frame);
+if(/github\.io$/.test(location.hostname))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.text()).then(t=>{const n=+(/BUILD=(\d+)/.exec(t)||[])[1];if(n>BUILD&&mode==='demo'&&!net&&sessionStorage.getItem('bk-b')!==String(n)){sessionStorage.setItem('bk-b',n);location.reload()}}).catch(()=>{});
 const link=/^#r-([A-Za-z]{4})$/.exec(location.hash);if(link&&!inClaude){show('online');$('codeIn').value=link[1].toUpperCase();note('Room me jao dabao.')}
 }
 </script></body></html>
