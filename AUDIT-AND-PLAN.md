@@ -61,13 +61,19 @@
 - Level aur title, coins, roz ka inaam, roz ke 3 mission, 13 medal
 - Coins se 10 nayi patangein aur 5 manjhe ke rang. Purani 40 patangein sabke liye khuli hain
 - Sab `bk-p` me isi browser me save hota hai. Phase 3 me ise server par le jana hai, tab tak coins badle ja sakte hain, isliye coins se sirf dikhne wali cheezein milti hain
-- Baaki: bheed ka reaction aur chhaton par NPC patangbaaz (Phase 5 ke saath)
+- Bheed ka reaction aur chhaton par NPC patangbaaz: Phase 5 me 3D mode ke andar ban gaye
 
 **Phase 3: Server.** Public aur private rooms, live count, leaderboard, spectator, server par faisla. Purana room code chalta rahega. *Iske liye tumhara hosting account chahiye.*
 
 **Phase 4: Voice chat aur invites.**
 
-**Phase 5: Real-time 3D chhat.** Alag "3D mode" ki tarah, taaki purana game kabhi na toote. Chalna, daudna, chhat badalna, kapde chunna.
+**Phase 5: Real-time 3D chhat. (HO GAYA)** Alag file `chhat.js`, sirf button dabane par load hoti hai. Purana game us dauraan ruka rehta hai.
+- 20 chhaton ka mohalla, seedhiyon aur lakdi ke phatton se juda. Chalna, daudna, camera ghumana
+- 4 tarah ke kapde, 8 rang, 5 tarah ke baal, pagdi, topi. Pasand yaad rehti hai
+- 6 padosi patang udate hain aur khud pech ladne aate hain. Kaat par log uchhalte hain
+- Kati patang chhat par girti hai, daud kar looto (15 coins kaat par, 10 loot par)
+- Subah, din, shaam, raat. Phone dheema ho to picture ki bareeki apne aap kam hoti hai
+- Baaki: dost ke saath 3D me khelna (iske liye Phase 3 ka server behtar rahega)
 
 **Phase 6: Mohalla.** Galiyan, dukaanein, gaadiyan, log, bheed ka control.
 

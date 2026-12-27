@@ -18,7 +18,7 @@ button.main{background:var(--pink)}
 button.soft{background:#f3dfae;color:var(--ink)}
 button:disabled{opacity:.5}
 :focus-visible{outline:3px solid var(--teal);outline-offset:2px}
-.panel{position:fixed;z-index:5;background:var(--paper);overflow:auto;padding:20px max(20px,env(safe-area-inset-right,0px)) max(20px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));display:grid;gap:12px;align-content:safe center;inset:0 auto 0 0;width:min(430px,56vw)}
+.panel{position:fixed;z-index:5;background:var(--paper);overflow:auto;padding:20px max(20px,env(safe-area-inset-right,0px)) max(20px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));display:grid;gap:12px;grid-auto-rows:max-content;align-content:safe center;inset:0 auto 0 0;width:min(430px,56vw)}
 .panel>*{margin:0}
 .panel>:first-child{margin-top:auto}
 h1{font:400 clamp(46px,6vw,68px)/.95 Modak,"Baloo 2",sans-serif;color:var(--pink)}
@@ -58,6 +58,7 @@ h3{font-weight:800;font-size:19px;line-height:1.2;margin:8px 0 0}small{font-size
 .top h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top button{flex:none}.top .coin{flex:none;margin-left:auto;font-size:20px}#endC{justify-content:center}
 #meB{display:flex;align-items:center;gap:14px;text-align:left;padding:8px 14px}#meB>span{flex:1;display:grid;gap:4px}#meB>.coin{font-size:21px}#meB.due{background:var(--sun);color:var(--ink)}#meB.due .bar{background:#a8780a}#meB.due .bar i{background:var(--ink)}
 .panel .bar{height:9px;display:block}.panel .bar i{background:#2fae67}#prof .bar{background:#e6d3a4;margin:5px 0}#meB .bar i{background:var(--sun)}
+#bRoof{background:var(--teal);line-height:1.25}#bRoof small{display:block;font-weight:500}
 #lines i{width:100%;max-width:70px;height:8px;border-radius:4px;margin:4px 0;box-shadow:0 0 0 2px var(--ink)}
 #shopNew .eye,#lines .eye{box-shadow:inset 0 0 0 3px var(--pink)}
 #buy{position:sticky;bottom:-20px;margin:0 -20px -20px;padding:12px 20px 16px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:700;z-index:1}#buy button{flex:none}
@@ -110,6 +111,7 @@ body:has(#end:not([hidden])) #toast{top:calc(6px + env(safe-area-inset-top,0px))
  <label for="name">Tumhara naam<input id="name" maxlength="14" autocomplete="off" placeholder="Naam likho"></label>
  <button id="pick"><canvas id="pickC" width="108" height="140"></canvas><span><b id="pickN"></b>Patang badlo (50 patangein)</span></button>
  <button class="main" id="bOnline">Dost ke saath online</button>
+ <button id="bRoof">3D chhat par ghoomo<small>Chalo, daudo, patang udao, kati patang looto</small></button>
  <div class="row"><button id="bLocal">2 player, ek device</button><button id="bBot">Computer se practice</button></div>
  <button class="soft" id="bLearn">Controls seekho</button>
  <div class="row"><button class="soft" data-v="check">Awaaz check karo</button><button class="soft" data-v="swap"></button></div>
@@ -124,6 +126,7 @@ body:has(#end:not([hidden])) #toast{top:calc(6px + env(safe-area-inset-top,0px))
   <li>Har round me mausam badalta hai. Baarish me kagaz ki patang bhaari hoti hai, plastic nahi.</li>
   <li>Upar wali aur tez chalti patang zyada kaat-ti hai.</li>
   <li>Coins: round jeetne par 15, match jeetne par 50, haarne par 10. Mission aur medal se aur milte hain. Inse nayi patang aur manjhe ka rang lo.</li>
+  <li>3D chhat: chhaton par chalo, padosiyon se pech lado aur unki kati patang daud kar looto. Har kaat par 15 aur loot par 10 coins.</li>
   <li>Charkhi pakdo to manjha wapas, bijli pakdo to 5 second double kaat.</li>
   <li>Ek laptop par 2 player: pehla WASD + F kheench, G dheel. Doosra arrows + L kheench, K dheel.</li>
  </ul></details>
@@ -160,7 +163,7 @@ body:has(#end:not([hidden])) #toast{top:calc(6px + env(safe-area-inset-top,0px))
 
 <script>
 {
-const BUILD=9;/* raise on every release: open pages then refresh themselves */
+const BUILD=10;/* raise on every release: open pages then refresh themselves */
 const $=id=>document.getElementById(id), cv=$('cv'), g=cv.getContext('2d');
 const W=1100,H=1150,AX=[260,840],AY=1062,SP=[[290,520],[810,520]],LMIN=30,LMAX=400,WINS=3,TIME=60;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -301,7 +304,7 @@ const GIFTS=[20,30,40,50,60,80,150];
 /* what is counted, how many, text, coins. Three of these each day. */
 const JOBS=[['cut',4,'4 patang kaato',60],['win',1,'1 match jeeto',50],['play',3,'3 match poore khelo',50],['pick',5,'5 charkhi ya bijli pakdo',40],['far',300,'Patang 300 m door bhejo',30],['rain',1,'Baarish ya toofan me 1 round jeeto',50],['pech',30,'30 second pech ladao',40],['clean',2,'Aadhe se zyada manjha bacha kar 2 round jeeto',50]];
 /* never rename an id: earned ones are saved by it */
-const MEDALS=[['c1','Pehla Kaata','1 patang kaato','cut',1,30],['c10','Tez Manjha','10 patang kaato','cut',10,60],['c50','Kaata Machine','50 patang kaato','cut',50,150],['c200','Kaata Samrat','200 patang kaato','cut',200,400],['w1','Pehli Jeet','1 match jeeto','win',1,50],['w10','Chhat ka Raja','10 match jeeto','win',10,150],['w50','Mohalle ka Ustaad','50 match jeeto','win',50,400],['s1','Ek Tarfa','3-0 se match jeeto','sweep',1,80],['t1','Toofani','Toofan me 1 round jeeto','storm',1,80],['f1','Poori Dor','Patang 400 m door bhejo','far',400,60],['d1','Dosti','Dost ke saath 1 match poora karo','dost',1,80],['r7','Roz ka Khiladi','7 din lagataar inaam lo','run',7,150],['o3','Shaukeen','3 nayi patang kharido','own',3,100]];
+const MEDALS=[['c1','Pehla Kaata','1 patang kaato','cut',1,30],['c10','Tez Manjha','10 patang kaato','cut',10,60],['c50','Kaata Machine','50 patang kaato','cut',50,150],['c200','Kaata Samrat','200 patang kaato','cut',200,400],['w1','Pehli Jeet','1 match jeeto','win',1,50],['w10','Chhat ka Raja','10 match jeeto','win',10,150],['w50','Mohalle ka Ustaad','50 match jeeto','win',50,400],['s1','Ek Tarfa','3-0 se match jeeto','sweep',1,80],['t1','Toofani','Toofan me 1 round jeeto','storm',1,80],['f1','Poori Dor','Patang 400 m door bhejo','far',400,60],['d1','Dosti','Dost ke saath 1 match poora karo','dost',1,80],['r7','Roz ka Khiladi','7 din lagataar inaam lo','run',7,150],['l5','Loot Ustaad','3D chhat me 5 kati patang looto','loot',5,80],['o3','Shaukeen','3 nayi patang kharido','own',3,100]];
 const PEAK={far:1,run:1,own:1};
 const dayOf=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return[d.getFullYear(),d.getMonth()+1,d.getDate()].map(v=>String(v).padStart(2,'0')).join('-')};
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},list=v=>Array.isArray(v)?v:[];
@@ -689,9 +692,20 @@ let watching=false;
 async function rooms(){if(!inClaude||watching)return;watching=true;const room=await lobby();if(!room)return;
  room.onPeers(({peers})=>{$('open').replaceChildren(...peers.filter(p=>!p.sameTab&&/^[A-Z]{4}$/.test(p.presence.open||'')).slice(0,4).map(p=>{const b=document.createElement('button');b.className='main';b.style.background='#0b6f86';b.textContent=str(p.presence.n,'Dost')+' ke room me jao';b.onclick=()=>{wake();connect(p.presence.open,false)};return b}))},()=>{})}
 
+/* ---------- 3D chhat: its own file, loaded only when asked for. This game stands still meanwhile. ---------- */
+let roof=false;
+const chhat={KITES,FREE,tex,noise,clamp,store,wake,tone,crowd:()=>crowd(),announce,credit,toasts,meUi,skin:()=>skin,dye:()=>LINES[P.m][1],dyeAny:()=>LINES[1+Math.random()*(LINES.length-2)|0][1],look:()=>WX[M.wx][2],
+ ac:()=>ac,thud(v){if(!ac||muted)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(48,t+.07);g.gain.setValueAtTime(v*3,t);g.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.11)},
+ scrape(on,pull){if(!ac||!scr)return;scr.gain.setTargetAtTime(on&&!muted?.05+.05*(pull||0):0,ac.currentTime,.04);if(air[0])air[0].gain.setTargetAtTime(roof&&!muted?.05:0,ac.currentTime,.4)},
+ closed(){roof=false;then=performance.now();chhat.scrape(false,0);pickUi();show('menu')}};
+$('bRoof').onclick=async()=>{const b=$('bRoof'),old=b.innerHTML;if(roof)return;wake();b.disabled=true;b.textContent='Chhat taiyar ho rahi hai...';await new Promise(r=>setTimeout(r,60));
+ try{if(!self.THREE)await script('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');if(!self.CHHAT)await script('chhat.js?v='+BUILD).catch(()=>script('chhat.js'));if(mode!=='demo'||net||$('menu').hidden)return;roof=true;CHHAT(chhat)}
+ catch(e){console.error(e);roof=false;for(const q of['c3','r3'])$(q)?.remove();document.body.classList.remove('in3d');toast('3D chhat is phone par nahi khuli. Baaki game chalega.',0)}
+ finally{b.innerHTML=old;b.disabled=false}};
+
 /* ---------- loop ---------- */
 let then=performance.now();
-function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-then)/1000);then=now;clock+=dt;
+function frame(now){requestAnimationFrame(frame);if(roof){then=now;return}let dt=Math.min(.05,(now-then)/1000);then=now;clock+=dt;
  const online=mode==='host'||mode==='guest';
  if(online){const s=now-seenAt>2500;if(s!==stalled){stalled=s;if(s)shout('Ruko...','Dost ka connection aa raha hai',1e9);else{shoutT=0;$('shout').textContent=''}}}
  if(!(online&&stalled)){
@@ -712,7 +726,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-then)/
  draw();if(playing())hud()}
 let rz;addEventListener('resize',()=>{clearTimeout(rz);fade=0;rz=setTimeout(layout,120)});layout();toMenu();
 requestAnimationFrame(frame);
-if(/github\.io$/.test(location.hostname))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.text()).then(t=>{const n=+(/BUILD=(\d+)/.exec(t)||[])[1];if(n>BUILD&&mode==='demo'&&!net&&sessionStorage.getItem('bk-b')!==String(n)){sessionStorage.setItem('bk-b',n);location.reload()}}).catch(()=>{});
+if(/github\.io$/.test(location.hostname))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.text()).then(t=>{const n=+(/BUILD=(\d+)/.exec(t)||[])[1];if(n>BUILD&&mode==='demo'&&!net&&!roof&&sessionStorage.getItem('bk-b')!==String(n)){sessionStorage.setItem('bk-b',n);location.reload()}}).catch(()=>{});
 const link=/^#r-([A-Za-z]{4})$/.exec(location.hash);if(link&&!inClaude){show('online');$('codeIn').value=link[1].toUpperCase();note('Room me jao dabao.')}
 }
 </script></body></html>

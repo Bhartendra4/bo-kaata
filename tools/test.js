@@ -53,3 +53,19 @@ try{
 toMenu();window.RESULT=out}
 {window.SCENE=(w,m='bot')=>{begin(m);M.wx=w;M.ph='play';M.t=48;M.hp=[72,45]};window.CUT=()=>{M.hp[1]=0};window.STATE=()=>({w:wind,wx:M.wx,look:stage?.look,ph:M.ph,rd:M.rd,T:K.map(k=>k.T)})}
 {window.OVER=()=>{begin('bot');lastKey='';react();M.ph='play';react();M.sc=[3,0];M.win=0;M.ph='over'}}
+/* checks of the 3D mode: open it, then await ROOFTEST() */
+{window.ROOFTEST=()=>{const G=ROOF,out=[],ok=(n,v,i='')=>out.push((v?'ok   ':'FAIL ')+n+(i===''?'':' ['+i+']'));const h=G.hero(),home={x:h.x,y:h.y,z:h.z};
+ /* walk everywhere with the real movement rules */
+ const S=.25,seen=new Map(),q=[[h.x,h.z,h.y]],id=(x,z,y)=>Math.round(x/S)+','+Math.round(z/S)+','+Math.round(y);seen.set(id(h.x,h.z,h.y),1);const got=new Set();let low=99,bad=0;
+ while(q.length&&seen.size<400000){const[x,z,y]=q.pop();low=Math.min(low,y);const f=G.roofs.find(f=>Math.abs(x-f.x)<f.hx-1&&Math.abs(z-f.z)<f.hz-1&&Math.abs(y-f.y)<.01);if(f)got.add(f);if(y<-1)bad++;
+  for(const[a,b]of[[S,0],[-S,0],[0,S],[0,-S]]){const o={x,y,z};if(!G.step(o,a,b))continue;const k=id(o.x,o.z,o.y);if(!seen.has(k)){seen.set(k,1);q.push([o.x,o.z,o.y])}}}
+ ok('20 ki 20 chhaton tak paidal raasta',got.size===G.roofs.length,got.size);ok('kahin se neeche nahi girte',!bad&&low>7,low.toFixed(1)+' m');
+ /* flying */
+ G.setFly(true);for(let i=0;i<240;i++)G.tick(1/60);const m=G.mine();ok('patang udti hai',m.on&&m.pos.y>h.y+4,(m.pos.y-h.y).toFixed()+' m');
+ let l0=m.L;G.keys.add('ShiftLeft');for(let i=0;i<500;i++){m.hp=100;G.tick(1/60)}ok('dheel door bhejti hai',m.L>l0+50||m.L===95,m.L.toFixed());G.keys.clear();G.keys.add('Space');l0=m.L;for(let i=0;i<120;i++){m.hp=100;G.tick(1/60)}ok('kheench paas laati hai',m.L<l0-15);G.keys.clear();
+ const a0=m.az;G.keys.add('KeyD');for(let i=0;i<60;i++){m.hp=100;G.tick(1/60)}G.keys.clear();ok('daayein jaati hai',m.az>a0);
+ ok('patang had me rehti hai',m.el>=.14&&m.el<=1.28&&[m.pos.x,m.pos.y,m.pos.z].every(isFinite));
+ /* pech with the neighbours, played by holding pull and slack in turn */
+ let f=0,n=0,c0=(P.s.cut||0),coins=P.c;for(;n<60*150&&!(P.s.cut>c0);n++){m.st=100;G.mine().hp=Math.max(G.mine().hp,60);if(G.state().foe){f++;G.keys.add('Space')}else G.keys.delete('Space');if(G.mine().L<30)G.keys.add('ShiftLeft');else G.keys.delete('ShiftLeft');G.tick(1/60)}G.keys.clear();ok('padosi pech ladne aata hai aur kat-ta hai',P.s.cut===c0+1&&P.c>=coins+15,(n/60).toFixed()+' s, pech '+(f/60).toFixed(1)+' s');
+ const lt=G.state().loot;ok('kati patang girti hai',!!lt);if(lt){ok('loot tak pahunch sakte hain',[...seen.keys()].some(k=>{const[a,b,c]=k.split(',');return Math.hypot(a*S-lt[0],b*S-lt[2])<1&&Math.abs(c-lt[1])<1}));G.setFly(false);for(let i=0;i<600;i++)G.tick(1/60);const w=G.hero();w.x=lt[0];w.y=lt[1];w.z=lt[2];const l1=P.s.loot||0;G.tick(1/60);ok('loot par coins',P.s.loot===l1+1&&!G.state().loot);Object.assign(w,home)}
+ return out}}
