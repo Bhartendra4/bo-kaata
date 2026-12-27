@@ -75,7 +75,13 @@
 - Subah, din, shaam, raat. Phone dheema ho to picture ki bareeki apne aap kam hoti hai
 - Dost ke saath 3D: "Naya 3D room banao". Code L se shuru hota hai, purane code kabhi L use nahi karte. Pech, kaat aur loot ka faisla room banane wale ka phone karta hai. Us waqt computer wale padosi pech nahi ladte
 
-**Phase 6: Mohalla.** Galiyan, dukaanein, gaadiyan, log, bheed ka control.
+**Phase 6: Mohalla. (HO GAYA)** 3D mode ke andar, `chhat.js` me.
+- Har chhat ke kamre ka darwaza neeche gali me khulta hai, aur wapas upar
+- 67 dukaanein. Patang Bhandar se patang chuno ya kharido, chai (5 coins) se ek minute tez daud, baaki dukaandaar baat karte hain
+- 30 chalte log, 3 scooter, dukaandaar, grahak, khade scooter aur auto, ek gaay. Sab shared ghadi se chalte hain, isliye dost ko bhi wahi bheed wahin dikhti hai
+- Kati patang kabhi kabhi gali me girti hai
+- Bheed ka control: jo deewar ke peeche ya door hai wo draw nahi hota
+- 3D room ka version v2 hua. Dono khiladi naya page kholein
 
 **Phase 7: Speed aur tyohaar.** Graphics settings, LOD, Makar Sankranti event.
 

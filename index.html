@@ -126,6 +126,7 @@ body:has(#end:not([hidden])) #toast{top:calc(6px + env(safe-area-inset-top,0px))
   <li>Har round me mausam badalta hai. Baarish me kagaz ki patang bhaari hoti hai, plastic nahi.</li>
   <li>Upar wali aur tez chalti patang zyada kaat-ti hai.</li>
   <li>Coins: round jeetne par 15, match jeetne par 50, haarne par 10. Mission aur medal se aur milte hain. Inse nayi patang aur manjhe ka rang lo.</li>
+  <li>Bazaar: chhat ke kamre ke darwaze se neeche gali me jao. Patang Bhandar se patang lo, chai pi kar tez daudo.</li>
   <li>3D chhat: chhaton par chalo, padosiyon se pech lado aur unki kati patang daud kar looto. Har kaat par 15 aur loot par 10 coins. Dost ke saath: "Dost ke saath online" me "Naya 3D room banao" dabao aur code bhejo.</li>
   <li>Charkhi pakdo to manjha wapas, bijli pakdo to 5 second double kaat.</li>
   <li>Ek laptop par 2 player: pehla WASD + F kheench, G dheel. Doosra arrows + L kheench, K dheel.</li>
@@ -164,7 +165,7 @@ body:has(#end:not([hidden])) #toast{top:calc(6px + env(safe-area-inset-top,0px))
 
 <script>
 {
-const BUILD=11;/* raise on every release: open pages then refresh themselves */
+const BUILD=12;/* raise on every release: open pages then refresh themselves */
 const $=id=>document.getElementById(id), cv=$('cv'), g=cv.getContext('2d');
 const W=1100,H=1150,AX=[260,840],AY=1062,SP=[[290,520],[810,520]],LMIN=30,LMAX=400,WINS=3,TIME=60;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -597,7 +598,7 @@ const code4=()=>{const a='ABCDEFGHJKMNPQRSTUVWXYZ',r=crypto.getRandomValues(new 
 /* transport 1: the artifact's live room, carried as presence so invited viewers can play too */
 let lobbyP=null;const inClaude=!!self.claude?.use;
 const lobby=()=>lobbyP??=(inClaude?claude.use('room'):Promise.resolve(null)).catch(()=>null);
-async function viaRoom(room,code,host,cb){const r=await room.join((in3(code)?'chhat1-':'pech3-')+code.toLowerCase());let foe=null,gone=0,done=false;
+async function viaRoom(room,code,host,cb){const r=await room.join((in3(code)?'chhat2-':'pech3-')+code.toLowerCase());let foe=null,gone=0,done=false;
  await r.presence({host,foe:null});
  if(host)room.presence({open:code,n:myName()}).catch(()=>{});
  const drop=m=>{if(!done){done=true;cb.lost(m)}};
@@ -614,7 +615,7 @@ const script=u=>new Promise((y,n)=>{const s=document.createElement('script');s.s
 /* Public relays carry the room (they work on any network and reconnect by themselves); a direct link takes over when one can be made. */
 const RELAYS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 async function viaNet(code,host,cb){if(!self.mqtt)await script('https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js');
- const id=[...crypto.getRandomValues(new Uint8Array(8))].map(n=>n.toString(16).padStart(2,'0')).join(''),base=(in3(code)?'bokaata-chhat/v1/':'bokaata-pech/v3/')+code+'/',out=base+(host?'h':'g'),inn=base+(host?'g':'h');
+ const id=[...crypto.getRandomValues(new Uint8Array(8))].map(n=>n.toString(16).padStart(2,'0')).join(''),base=(in3(code)?'bokaata-chhat/v2/':'bokaata-pech/v3/')+code+'/',out=base+(host?'h':'g'),inn=base+(host?'g':'h');
  let foe=null,silent=0,done=false,via=null,peer=null,con=null,sent=0,last=performance.now();
  const drop=m=>{if(!done){done=true;cb.lost(m)}};
  const put=(c,o)=>{if(c.connected)c.publish(out,JSON.stringify({id,to:foe,...o}))};
@@ -700,7 +701,7 @@ async function rooms(){if(!inClaude||watching)return;watching=true;const room=aw
 
 /* ---------- 3D chhat: its own file, loaded only when asked for. This game stands still meanwhile. ---------- */
 let roof=false;
-const chhat={KITES,FREE,tex,noise,clamp,store,wake,tone,crowd:()=>crowd(),announce,credit,toasts,meUi,me:()=>myName(),skin:()=>skin,dye:()=>LINES[P.m][1],dyeAny:()=>LINES[1+Math.random()*(LINES.length-2)|0][1],look:()=>WX[M.wx][2],
+const chhat={KITES,FREE,tex,noise,clamp,store,wake,tone,crowd:()=>crowd(),announce,credit,toasts,meUi,me:()=>myName(),owns:i=>has(i),cost:i=>PRICE[i-FREE]||0,coins:()=>P.c,take(i){if(!(i>=0&&i<NK)||(!has(i)&&!buy('kite',i)))return false;skin=i;store.set('bk-skin',i);meUi();return true},spend(n){load();if(P.c<n)return false;P.c-=n;store.set('bk-p',JSON.stringify(P));meUi();return true},skin:()=>skin,dye:()=>LINES[P.m][1],dyeAny:()=>LINES[1+Math.random()*(LINES.length-2)|0][1],look:()=>WX[M.wx][2],
  ac:()=>ac,thud(v){if(!ac||muted)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(48,t+.07);g.gain.setValueAtTime(v*3,t);g.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.11)},
  scrape(on,pull){if(!ac||!scr)return;scr.gain.setTargetAtTime(on&&!muted?.05+.05*(pull||0):0,ac.currentTime,.04);if(air[0])air[0].gain.setTargetAtTime(roof&&!muted?.05:0,ac.currentTime,.4)},
  closed(){roof=false;then=performance.now();chhat.scrape(false,0);leave()}};
