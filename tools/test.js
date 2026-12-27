@@ -26,7 +26,7 @@ try{
  heard({...base,q:2,z:99,mt:'x',m:{wx:1e9,mn:1,rd:1,ph:'play',t:50,hp:[NaN,'a'],w:'z'}});ok('kharab message se game nahi tootta',M.wx===6&&gear[0].z===2&&gear[0].mt===0&&wind===0&&M.hp.every(isFinite));draw();
  begin('host');gear[0]={z:2,mt:1};M.wx=4;wind=1.23;const p=JSON.parse(JSON.stringify(pack()));ok('naye fields jaate hain',p.z===2&&p.mt===1&&p.m.wx===4&&p.m.w===1.23,JSON.stringify(p).length+' bytes');
  /* every kite and weather draws */
- begin('bot');for(let i=0;i<NK;i++){skins=[i,(i+1)%NK];M.wx=i%7;draw()}ok('40 patangein aur 7 mausam draw hote hain',NK===40);
+ begin('bot');for(let i=0;i<NK;i++){skins=[i,(i+1)%NK];M.wx=i%7;draw()}ok('50 patangein aur 7 mausam draw hote hain',NK===FREE+PRICE.length&&NK===50);
  begin('local');ok('2 player me dono barabar',gear[0].z===gear[1].z&&gear[0].mt===gear[1].mt);
  begin('bot');M.wx=0;lesson(1);ok('controls lesson khulta hai',coach===1&&!$('coach').hidden);lesson(0);
  /* whole computer matches, fast: they end, and no size or paper is far stronger */
@@ -34,6 +34,22 @@ try{
  const cup=(a,b,n=24)=>{let w=0,t=0,sec=0,end=0;for(let i=0;i<n;i++){const s=i&1,q=s?play(b,a):play(a,b);end+=q[0];w+=q[1+s];t+=q[1]+q[2];sec+=q[3]}return{w:w/t,sec:sec/n,end:end===n}};
  const G=(z,mt=0)=>({z,mt}),c0=cup(G(1),G(1));ok('computer ke match khatam hote hain',c0.end,c0.sec.toFixed()+' s, barabar '+(c0.w*100).toFixed()+'%');
  for(const[n,a]of[['chhoti',G(0)],['badi',G(2)],['plastic',G(1,1)]]){const c=cup(a,G(1));ok(n+' patang ka balance',c.w>.3&&c.w<.7,(c.w*100).toFixed()+'% round jeete')}
+ /* coins and missions */
+ const wipe=()=>{localStorage.removeItem('bk-p');P=null;load();says.length=0;won=0};
+ wipe();ok('naya khiladi',P.c===0&&levelOf(P.x)===1);ok('level ki hadein',levelOf(99)===1&&levelOf(100)===2&&levelOf(299)===2&&levelOf(300)===3&&levelOf(floorOf(20))===20);
+ const js=jobs();ok('3 alag mission, din bhar wahi',new Set(js.map(j=>j[0])).size===3&&jobs()+''===js+'');const seen=new Set();for(let i=0;i<60;i++)jobs('2027-01-'+i).forEach(j=>seen.add(j[0]));ok('saare mission kabhi na kabhi aate hain',seen.size===JOBS.length);
+ ok('roz ka inaam ek hi baar',gift()===20&&gift()===0&&P.c===20);P.got=dayOf(-1);P.run=6;store.set('bk-p',JSON.stringify(P));ok('7ve din bada inaam aur medal',gift()===150&&P.ach.includes('r7'));P.got=dayOf(-3);store.set('bk-p',JSON.stringify(P));ok('din chhoota to phir se shuru',gift()===20&&P.run===1);
+ wipe();for(const[k,n]of js)credit({[k]:n});const paid=js.reduce((a,j)=>a+j[3],50)+MEDALS.filter(m=>P.ach.includes(m[0])).reduce((a,m)=>a+m[5],0);ok('mission ka paisa sahi',P.c===paid&&P.day.ok.length===4,P.c);const c1=P.c;for(const[k,n]of js)credit({[k]:n});ok('mission dobara paisa nahi deta',P.c-c1===MEDALS.filter(m=>P.ach.includes(m[0])).reduce((a,m)=>a+m[5],0)-(paid-js.reduce((a,j)=>a+j[3],50)));
+ P.day.d='2020-01-01';store.set('bk-p',JSON.stringify(P));load();ok('naye din naye mission',P.day.ok.length===0);
+ wipe();ok('bina coins kharid nahi',!buy('kite',40)&&!has(40));credit({},150);ok('kharid sahi',buy('kite',40)&&P.c===0&&has(40)&&!buy('kite',40)&&P.x===150);credit({},100);ok('manjha kharid kar lag jata hai',buy('dye',1)&&P.m===1);
+ store.set('bk-p','{"c":"abc","own":[3,999,41,"x"],"m":4,"s":{"cut":null},"day":7,"ach":{},"nayi":5}');load();ok('kharab data se game nahi tootta',P.c===0&&P.own+''==='41'&&P.m===0&&P.nayi===5);store.set('bk-p','{{');load();ok('toota hua data bhi chalta hai',P.v===1);
+ wipe();begin('bot');lastKey='';react();M.ph='play';react();K[0].L=321;haul={pech:12.4,far:321,pick:2};M.wx=4;M.hp=[80,0];M.sc=[1,0];M.cut=1;M.ph='cut';react();react();ok('round jeetne par ek hi baar gina',P.s.cut===1&&P.s.storm===1&&P.s.clean===1&&P.s.pick===2&&P.s.pech===12&&P.s.far===321);
+ const a0=P.s.play||0;M.sc=[3,0];M.win=0;M.ph='over';react();react();ok('match gina gaya, 3-0 medal',P.s.play===a0+1&&P.s.win===1&&P.ach.includes('s1')&&!$('endC').hidden,won+' coins');
+ begin('local');const z0=P.c;M.ph='play';react();M.cut=1;M.ph='cut';react();ok('2 player me coins nahi',P.c===z0);
+ begin('bot');M.wx=0;lesson(1);M.ph='play';react();M.cut=1;M.ph='cut';react();ok('lesson me coins nahi',P.c===z0);lesson(0);
+ begin('guest');heard({q:1,n:'Ravi',s:49,mj:5,m:{mn:1,rd:1,ph:'play'}});draw();heard({q:2,n:'Ravi',s:3,mj:'x'});ok('dost ki nayi patang aur manjha',manj[0]===0&&skins[0]===3);
+ wipe();
 }catch(e){out.push('FAIL error '+e.stack)}
 toMenu();window.RESULT=out}
 {window.SCENE=(w,m='bot')=>{begin(m);M.wx=w;M.ph='play';M.t=48;M.hp=[72,45]};window.CUT=()=>{M.hp[1]=0};window.STATE=()=>({w:wind,wx:M.wx,look:stage?.look,ph:M.ph,rd:M.rd,T:K.map(k=>k.T)})}
+{window.OVER=()=>{begin('bot');lastKey='';react();M.ph='play';react();M.sc=[3,0];M.win=0;M.ph='over'}}

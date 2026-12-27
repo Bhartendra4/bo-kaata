@@ -49,7 +49,7 @@
 
 ## 4. Phases
 
-**Phase 1: Asli hawa aur mausam** (is baar)
+**Phase 1: Asli hawa aur mausam** (poora, 28 December 2026)
 - Disha, raftaar aur jhonke wali hawa, screen par indicator
 - Dor ka tension: dheeli dor jhoolti hai, zyada tight dor ghisti hai
 - Patang ke 3 size aur 2 material, sabke apne fayde-nuksaan
@@ -57,7 +57,11 @@
 - Asli aasmaan ki roshni wale shadows, balcony, taar, raat me jalti khidkiyan
 - Pehla automatic test
 
-**Phase 2: Tarakki aur inaam.** Profile, coins, daily missions, achievements, patang kholna, nayi menu. Purani 40 patangein sabke liye khuli rahengi.
+**Phase 2: Tarakki aur inaam** (poora, 28 December 2026)
+- Level aur title, coins, roz ka inaam, roz ke 3 mission, 13 medal
+- Coins se 10 nayi patangein aur 5 manjhe ke rang. Purani 40 patangein sabke liye khuli hain
+- Sab `bk-p` me isi browser me save hota hai. Phase 3 me ise server par le jana hai, tab tak coins badle ja sakte hain, isliye coins se sirf dikhne wali cheezein milti hain
+- Baaki: bheed ka reaction aur chhaton par NPC patangbaaz (Phase 5 ke saath)
 
 **Phase 3: Server.** Public aur private rooms, live count, leaderboard, spectator, server par faisla. Purana room code chalta rahega. *Iske liye tumhara hosting account chahiye.*
 
