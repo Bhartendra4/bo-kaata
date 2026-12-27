@@ -311,25 +311,42 @@ async function viaRoom(room,code,host,cb){const r=await room.join('pech-'+code.t
  return{send:s=>{r.presence({s}).catch(()=>{})},close(){done=true;off();clearInterval(tick);room.presence({open:null}).catch(()=>{});r.leave().catch(()=>{})}}}
 /* transport 2: direct browser link, when this file is hosted on an ordinary website */
 const script=u=>new Promise((y,n)=>{const s=document.createElement('script');s.src=u;s.onload=y;s.onerror=()=>n(Error('load'));document.head.append(s)});
-async function viaPeer(code,host,cb){if(!self.Peer)await script('https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js');
- const id=c=>'bokaata-pech-'+c.toLowerCase(),p=host?new Peer(id(code)):new Peer();let con=null,done=false;
+/* Public relays carry the room (they work on any network and reconnect by themselves); a direct link takes over when one can be made. */
+const RELAYS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+async function viaNet(code,host,cb){if(!self.mqtt)await script('https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js');
+ const id=[...crypto.getRandomValues(new Uint8Array(8))].map(n=>n.toString(16).padStart(2,'0')).join(''),base='bokaata-pech/v2/'+code+'/',out=base+(host?'h':'g'),inn=base+(host?'g':'h');
+ let foe=null,silent=0,done=false,via=null,peer=null,con=null,sent=0,last=performance.now();
  const drop=m=>{if(!done){done=true;cb.lost(m)}};
- const wire=c=>{con=c;c.on('open',()=>cb.ready());c.on('data',cb.data);c.on('close',()=>drop('Dost game se chala gaya.'))};
- p.on('error',e=>drop(e.type==='peer-unavailable'?'Ye room nahi mila. Code phir se dekho.':'Connection nahi ban paya. Internet check karke phir try karo.'));
- await new Promise((y,n)=>{p.on('open',y);p.on('error',n)});
- if(host)p.on('connection',c=>con?c.close():wire(c));else wire(p.connect(id(code),{serialization:'json'}));
- return{send:s=>{if(con?.open)con.send(s)},close(){done=true;p.destroy()}}}
+ const put=(c,o)=>{if(c.connected)c.publish(out,JSON.stringify({id,to:foe,...o}))};
+ const hello=()=>cs.forEach(c=>put(c,{}));
+ const direct=()=>{con?.close();con=null;const wire=c=>{c.on('open',()=>{con=c});c.on('data',o=>{if(!done){silent=0;cb.data(o)}});c.on('close',()=>{if(con===c)con=null})};
+  (self.Peer?Promise.resolve():script('https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js')).then(()=>{if(done)return;
+   if(!peer){peer=new Peer('bokaata-'+id);peer.on('error',()=>{});if(host)peer.on('connection',c=>{if(c.peer==='bokaata-'+foe)wire(c);else c.close()})}
+   if(!host)setTimeout(()=>{if(!done)try{wire(peer.connect('bokaata-'+foe,{serialization:'json'}))}catch{}},2500)}).catch(()=>{})};
+ const cs=RELAYS.map(u=>{const c=mqtt.connect(u,{reconnectPeriod:1500,connectTimeout:8000,keepalive:20});
+  c.on('connect',()=>c.subscribe(inn,()=>put(c,{})));c.on('error',()=>{});
+  c.on('message',(t,b)=>{if(done)return;let o;try{o=JSON.parse(b.toString())}catch{return}if(!o||!/^[0-9a-f]{16}$/.test(o.id))return;
+   if(o.id===foe){silent=0;via=c;if(o.bye)drop('Dost game se chala gaya.');else if(o.s)cb.data(o.s);return}
+   if(o.bye)return;
+   if(host){if(!foe||silent>5000){foe=o.id;silent=0;via=c;hello();direct();cb.ready()}}
+   else if(!foe){if(o.to===id){foe=o.id;silent=0;via=c;hello();direct();cb.ready()}else if(o.to)drop('Is room me pehle se 2 log hain.')}});return c});
+ const tick=setInterval(()=>{const n=performance.now();if(foe)silent+=Math.min(1500,n-last);last=n;hello();if(silent>45000)drop('Dost ka connection toot gaya.')},1000);
+ const wakeUp=()=>{if(document.hidden||done)return;cs.forEach(c=>{if(!c.connected)c.reconnect()});if(peer?.disconnected&&!peer.destroyed)peer.reconnect()};
+ document.addEventListener('visibilitychange',wakeUp);
+ const close=()=>{done=true;clearInterval(tick);document.removeEventListener('visibilitychange',wakeUp);if(foe)cs.forEach(c=>put(c,{bye:1}));cs.forEach(c=>c.end());peer?.destroy()};
+ try{await new Promise((y,n)=>{cs.forEach(c=>c.once('connect',y));setTimeout(()=>n(Error('relay')),15000)})}catch(e){close();throw e}
+ return{send(s){if(con?.open){con.send(s);return}const n=performance.now();if(n-sent<75)return;sent=n;const c=via?.connected?via:cs.find(c=>c.connected);if(c)put(c,{s})},close}}
 
 let attempt=0;
 async function connect(code,host){const my=++attempt;net?.close();net=null;busy(true);note(host?'Room ban raha hai...':'Room '+code+' dhoondh rahe hain...');
  let early=false;const live=()=>my===attempt;
  const cb={ready(){if(!live())return;early=true;if(net)go()},data(o){if(live())heard(o)},lost(m){if(!live())return;leave();show('online');note(m)}};
- const go=()=>{begin(host?'host':'guest')};
- try{let n;if(inClaude){const room=await lobby();if(!live())return;if(!room)throw Error('off');n=await viaRoom(room,code,host,cb)}else n=await viaPeer(code,host,cb);
+ const go=()=>{$('codeIn').blur();begin(host?'host':'guest')};
+ try{let n;if(inClaude){const room=await lobby();if(!live())return;if(!room)throw Error('off');n=await viaRoom(room,code,host,cb)}else n=await viaNet(code,host,cb);
   if(!live()){n.close();return}net=n;
   if(early){go();return}
-  if(host){$('setup').hidden=true;$('wait').hidden=false;$('code').textContent=code;note('Dost ka intezaar hai...');$('how').textContent=inClaude?'Pehle Share se dost ko invite karo. Wo yahi page kholega, "Dost ke saath online" dabayega aur code dalega.':'Dost ko link bhejo, ya wo yahi page khol kar code daale.'}
-  else setTimeout(()=>{if(live()&&mode==='demo'){leave();show('online');note('Ye room nahi mila. Code dekho aur dost se poocho ki room khula hai.')}},12000)
+  if(host){$('setup').hidden=true;$('wait').hidden=false;$('code').textContent=code;note('Dost ka intezaar hai...');$('how').textContent=inClaude?'Pehle Share se dost ko invite karo. Wo yahi page kholega, "Dost ke saath online" dabayega aur code dalega.':'Dost ko link bhejo. WhatsApp par bhej kar isi page par wapas aao, tabhi dost jud payega.'}
+  else setTimeout(()=>{if(live()&&mode==='demo'){busy(false);note('Room '+code+' abhi nahi mila, dhoondhna chalu hai. Dost se bolo ki room wala page khol kar rakhe. Code bhi dekh lo.')}},9000)
  }catch(e){if(!live())return;leave();show('online');note(inClaude?'Online connect nahi ho paya. Dono ko Claude me sign in hona chahiye aur dost ko Share se invite karna hoga.':'Connection nahi ban paya. Code aur internet check karke phir try karo.')}}
 const busy=v=>{for(const i of['bHost','bJoin'])$(i).disabled=v};
 const note=t=>{$('note').textContent=t};
