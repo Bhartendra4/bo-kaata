@@ -83,6 +83,14 @@
 - Bheed ka control: jo deewar ke peeche ya door hai wo draw nahi hota
 - 3D room ka version v2 hua. Dono khiladi naya page kholein
 
+**Bada upgrade: asli roop aur khula mohalla. (HO GAYA, 31 December 2026)** `chhat.js`, `log.js`, `m3/`.
+- Asli jaise log (Microsoft Rocketbox, MIT) recorded chaal ke saath, asli tasveeron wali deewarein, sadak aur aasman (Poly Haven, CC0), suraj ki saaya
+- 42 chhatein, lohe ke pul, do badi sadkein, 168 dukaanein, 30 scooty
+- Dor 320 m tak. Pech haath ke paas ho to Kheench, patang ke paas ho to Dheel zyada kaat-ti hai
+- Kati patang hawa ke saath 7 se 58 second behti hai, looto to wahi patang udti hai
+- Koodna, girna, mukka, scooty chalana, takkar. Sab dost ke saath bhi
+- Kamzor device par resolution apne aap ghat-ti hai
+
 **Phase 7: Speed aur tyohaar.** Graphics settings, LOD, Makar Sankranti event.
 
 ## 5. Suraksha ke niyam
