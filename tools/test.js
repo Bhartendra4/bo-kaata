@@ -18,6 +18,9 @@ try{
  setup(0);run(8,.7,()=>{K[0].st=100;fakeInput(0,0,0,0,1)});ok('dheel 400 m tak',K[0].L===LMAX);run(8,.7,()=>{K[0].st=100;fakeInput(0,0,0,1,0)});ok('kheench 30 m tak',K[0].L===LMIN);
  /* fair cuts */
  const pw=z=>{setup(0,z);K[0].T=.5;return force(0)};ok('size ka asar chhota hai',pw(2)/pw(0)<1.3,(pw(2)/pw(0)).toFixed(2));
+ /* where the strings cross, and catching a cut kite */
+ {setup(0);const f=(u,p,q)=>{cross=[500,500,u,u];K[0].pull=p;K[0].slack=q;return force(0)};ok('pech haath ke paas ho to pull, patang ke paas ho to release tez',f(.1,1,0)>f(.9,1,0)*1.2&&f(.9,0,1)>f(.1,0,1)*1.5,[f(.1,1,0),f(.9,1,0),f(.1,0,1),f(.9,0,1)].map(v=>v.toFixed(2)).join(' '));cross=null;
+  begin('bot');lastKey='';react();M.ph='play';react();lose(1);react();const was=skins[1];let n=0;for(;n<60*4.5&&!K[1].got;n++){M.t-=1/60;clock+=1/60;fall(1,1/60);const d=Math.hypot(K[1].x-K[0].x,K[1].y-K[0].y)||1;Object.assign(inp[0],{x:(K[1].x-K[0].x)/d,y:(K[1].y-K[0].y)/d,pull:0,slack:0});fly(0,1/60)}ok('kati patang chhoo kar pakdi, wahi udti hai',K[1].got===1&&skins[0]===was&&looted===was,(n/60).toFixed(1)+' s');M.rd=2;M.ph='ready';react();ok('agle round me bhi wahi patang',skins[0]===was&&!K[1].got);begin('host');ok('naye match me apni patang',looted===-1&&skins[0]===skin);looted=skins[0]=9;ok('dost ko looti patang jaati hai',pack().s===9&&pack().lt===1);begin('guest');skins[1]=9;heard({q:1,n:'Ravi',s:9,lt:1});ok('dono ek jaisi looti patang uda sakte hain',skins[0]===9)}
  /* referee */
  setup(6);M.hp=[50,0];ref(.016);ok('cut par point milta hai',M.ph==='cut'&&M.cut===1&&M.sc[0]===1);const w0=M.wx;M.t=0;ref(.016);ok('naye round me naya mausam',M.ph==='ready'&&M.rd===2&&M.wx===(w0+1)%7);
  M.ph='cut';M.t=0;M.sc=[3,1];ref(.016);ok('3 round par match khatam',M.ph==='over'&&M.win===0);
@@ -106,7 +109,7 @@ window.GALITEST=()=>{const G=ROOF,out=[],ok=(n,v,i='')=>out.push((v?'ok   ':'FAI
  G.arrive(up[0]);tick(2);ok('chhat par "neeche jao" button',G.here()?.to?.y===0);$('r3k').hidden=false;G.arrive(up[0].to);tick(2);ok('gali me "upar jao" button',G.here()?.to?.y>3);$('r3k').click();ok('gali me patang nahi udti',!G.state().flying);
  const at=k=>{const a=G.acts.find(a=>a.shop===k);G.arrive({x:a.x,y:0,z:a.z});tick(2);return G.here()};load();P.c=7;store.set('bk-p',JSON.stringify(P));at(1);$('r3e').click();ok('chai 5 coins ki, josh milta hai',P.c===2&&G.josh()>50);tick(3700);const c1=P.c;$('r3e').click();ok('coins kam to chai nahi',P.c===c1&&G.josh()===0);
  const free0=KITES.findIndex((k,i)=>i>=FREE&&!P.own.includes(i));P.c=PRICE[free0-FREE];store.set('bk-p',JSON.stringify(P));at(0);$('r3e').click();const cards=document.querySelectorAll('.r3g button');cards[3].click();const s3=skin;cards[free0].click();const before=skin;$('r3u').click();ok('Patang Bhandar: chunna aur khareedna',s3===3&&before===3&&skin===free0&&P.own.includes(free0)&&P.c<PRICE[free0-FREE],cards.length+' patang');$('r3y').click();
- at(4);$('r3e').click();tick(2);ok('dukaandaar baat karta hai',/Sabzi|pet bhara|coins/.test($('r3h').textContent));let n=0;for(const c of G.crowd)if(c.root.visible)n++;ok('aas paas log dikhte hain',n>3,n);G.arrive({x:0,y:9,z:20});return out};
+ at(4);$('r3e').click();tick(2);ok('dukaandaar baat karta hai',/Vegetable|full|coins/.test($('r3h').textContent));let n=0;for(const c of G.crowd)if(c.root.visible)n++;ok('aas paas log dikhte hain',n>3,n);G.arrive({x:0,y:9,z:20});return out};
 /* jumping, punching, scooters, solid things, distance in a pech; 3D mode open */
 window.NAYATEST=()=>{const G=ROOF,out=[],ok=(n,v,i='')=>out.push((v?'ok   ':'FAIL ')+n+(i===''?'':' ['+i+']')),h=G.hero(),tick=(n,f)=>{for(let i=0;i<n;i++){f?.(i);G.tick(1/60)}};G.keys.clear();G.setFly(false);if(G.riding())G.getOff();
  G.arrive({x:0,y:9,z:20});tick(5);G.jump();let top=0;tick(70,()=>top=Math.max(top,h.y));ok('koodna',top>9.9&&Math.abs(h.y-9)<.01,(top-9).toFixed(2)+' m');
@@ -122,3 +125,4 @@ window.NAYATEST=()=>{const G=ROOF,out=[],ok=(n,v,i='')=>out.push((v?'ok   ':'FAI
  {let n=0,lo=99,hi=0;for(let i=0;i<60;i++){const p={x:-40+i*1.4,y:12+i*2,z:-50+i},q=G.landing(p);lo=Math.min(lo,q[3]);hi=Math.max(hi,q[3]);if(!G.free(q[0],q[2],q[1]))n++}ok('kati patang khule me girti hai, oonchi ho to der tak udti hai',!n&&lo>=7&&hi>30,lo.toFixed()+' se '+hi.toFixed()+' s')}
  G.arrive({x:0,y:9,z:20});tick(5);return out};
 window.MUKKATEST=async()=>{const G=ROOF,h=G.hero(),w=PUNCHED;G.arrive({x:w.x+Math.sin(w.ry)*.9,y:0,z:w.z+Math.cos(w.ry)*.9});w.hp=3;let r=[];for(let i=0;i<3;i++){h.ry=Math.atan2(w.x-h.x,w.z-h.z);G.punch();await new Promise(r=>setTimeout(r,260));for(let j=0;j<40&&!(w.fall>0);j++)G.tick(1/60);r.push(w.hp)}return(w.fall>0?'ok   ':'FAIL ')+'teen mukke me gir jaata hai ['+r+' fall '+w.fall.toFixed(1)+']'};
+window.TWOD={W,H,CAM,PX,POSE,MANY,VIEWS};

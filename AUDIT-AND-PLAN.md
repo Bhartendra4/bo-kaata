@@ -91,6 +91,8 @@
 - Koodna, girna, mukka, scooty chalana, takkar. Sab dost ke saath bhi
 - Kamzor device par resolution apne aap ghat-ti hai
 
+**English aur sab modes me update. (HO GAYA, 31 December 2026)** Game ka saara text English me. 2D game ki tasveerein ab 3D shehar ke andar se (`tools/photo.js`), 2D me bhi pech ki jagah asar karti hai aur kati patang chhoo kar pakdi ja sakti hai. Dost ke saath pehla button ab 3D room hai.
+
 **Phase 7: Speed aur tyohaar.** Graphics settings, LOD, Makar Sankranti event.
 
 ## 5. Suraksha ke niyam

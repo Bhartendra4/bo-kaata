@@ -1,0 +1,23 @@
+/* Takes the 2D game's pictures inside the 3D city, in the 2D game's own camera. Open the 3D mode, load this, then await PHOTO('din'). */
+window.PHOTO=async(name,o={})=>{const{W,H,CAM,PX,POSE,MANY,VIEWS}=TWOD,T=THREE,{sc,sun,M:mat}=ROOF,R=ROOF.R,f=ROOF.roofs[o.roof??ROOF.roofs.findIndex(f=>Math.abs(f.x)<1&&Math.abs(f.z-20)<1)],bad=name==='badal',ox=o.x??f.x,oz=o.z??f.z-f.hz+3.2;
+ if(!window.TWO){const L=KIT.L,men=[];for(const[i,id]of[[0,'m2'],[1,'m5']]){const m=await L.load(id),h=L.make(m,{tone:i?1:0});h.root.rotation.y=Math.PI;sc.add(h.root);men.push(h)}window.TWO=men}
+ ROOF.light(bad?'din':name);ROOF.arrive({x:ox,y:f.y,z:oz-1});for(let i=0;i<4;i++)ROOF.tick(1/60);await new Promise(r=>setTimeout(r,300));
+ const keep=[sun.intensity,R.toneMappingExposure];if(bad){sun.intensity*=.22;R.toneMappingExposure*=.92}
+ const cam=new T.PerspectiveCamera(50,W/H,.1,1500);cam.position.set(ox,f.y+CAM.y,oz+CAM.z);cam.rotation.x=CAM.t;cam.updateMatrixWorld(true);
+ const hero=ROOF.hero();hero.root.visible=false;const near=[];for(const h of ROOF.crowd)if(h.root.visible){near.push(h.root);h.root.visible=false}sc.traverse(e=>{if(e.isSkinnedMesh&&!TWO.some(h=>h.mesh===e)){const g=e.parent.parent;if(g.visible&&Math.hypot(g.position.x-ox,g.position.z-oz)<14){near.push(g);g.visible=false}}});for(const p of ROOF.flyers||[])for(const e of[p.kite?.mesh,p.kite?.line?.m,p.kite?.tail?.m])if(e?.visible){near.push(e);e.visible=false}
+ const pose=k=>TWO.forEach((h,i)=>{h.root.position.set(ox+PX[i],f.y,oz);const L=KIT.L;L.begin();L.add('idle',.4+i*2.1,1);L.end(h,1);h.root.updateMatrixWorld(true);const[e,a]=POSE[k];L.reach(h,-1,-a[0],a[1],-a[2],-e[0]-.25,e[1]-.35,-e[2]+.1);L.reach(h,1,.2,1.08,.3,.6,.9,0);h.root.updateMatrixWorld(true)});
+ const size=R.getSize(new T.Vector2),pr=R.getPixelRatio();R.setPixelRatio(1);
+ const shoot=(x,y,w,h,q,ss=2)=>{const out=document.createElement('canvas');out.width=Math.round(w*q);out.height=Math.round(h*q);const c=out.getContext('2d');c.imageSmoothingQuality='high';const N=900;for(let a=0;a<out.width;a+=N)for(let b=0;b<out.height;b+=N){const tw=Math.min(N,out.width-a),th=Math.min(N,out.height-b);R.setSize(tw*ss,th*ss,false);cam.setViewOffset(W*q*ss,H*q*ss,(x*q+a)*ss,(y*q+b)*ss,tw*ss,th*ss);cam.updateProjectionMatrix();R.render(sc,cam);c.drawImage(R.domElement,a,b,tw,th)}return out};
+ /* shadows, wide enough for what the picture shows */
+ const s=sun.shadow.camera,was=[s.left,s.right,s.top,s.bottom];s.left=s.bottom=-46;s.right=s.top=46;s.updateProjectionMatrix();const d=sun.position.clone().sub(sun.target.position).normalize();sun.target.position.set(ox,f.y-3,oz-22);sun.position.copy(d).multiplyScalar(110).add(sun.target.position);sun.target.updateMatrixWorld();if(!window.BIG){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(4096,4096);window.BIG=1}
+ const all=TWO.map(h=>h.mesh);pose(0);R.shadowMap.needsUpdate=true;for(const m of all){m.material.colorWrite=m.material.depthWrite=false}
+ const res={};if(!o.menOnly)for(const v of o.views||['tall','wide']){res[v]=shoot(...VIEWS[v],v==='wide'?1.1:1);}
+ for(const m of all)m.material.colorWrite=m.material.depthWrite=true;
+ /* the two players alone, on black and on white, to find what is see-through */
+ const shown=sc.children.filter(e=>e.visible&&!e.isLight&&!TWO.some(h=>h.root===e)&&e!==sun.target);shown.forEach(e=>e.visible=false);const men=document.createElement('canvas');men.width=1440;men.height=960;const mc=men.getContext('2d'),fog=sc.fog;sc.fog=null;
+ for(let k=0;k<3;k++){pose(k);R.shadowMap.needsUpdate=true;for(let i=0;i<2;i++){TWO[1-i].root.visible=false;const at=[PX[i]*CAM.f/12+W/2-150,MANY,300,300,1.6],[B,Wh]=['#000','#fff'].map(c=>{R.setClearColor(c,1);return shoot(...at).getContext('2d').getImageData(0,0,480,480)});TWO[1-i].root.visible=true;for(let p=0;p<B.data.length;p+=4){const a=255-Math.max(0,Wh.data[p+1]-B.data[p+1]);B.data[p+3]=a;if(a)for(let e=0;e<3;e++)B.data[p+e]=Math.min(255,B.data[p+e]*255/a)}mc.putImageData(B,k*480,i*480)}}
+ res.men=men;shown.forEach(e=>e.visible=true);sc.fog=fog;near.forEach(e=>e.visible=true);
+ [s.left,s.right,s.top,s.bottom]=was;s.updateProjectionMatrix();[sun.intensity,R.toneMappingExposure]=keep;R.setPixelRatio(pr);R.setSize(size.x,size.y,false);
+ /* a cloudy day is the same place with the colour and contrast taken down */
+ if(bad)for(const k in res){const c=document.createElement('canvas');c.width=res[k].width;c.height=res[k].height;const x=c.getContext('2d');x.filter='saturate(.5) brightness(.86) contrast(.95)';x.drawImage(res[k],0,0);res[k]=c}
+ if(o.save)for(const k in res)await new Promise(r=>res[k].toBlob(async b=>{await fetch('/img/'+name+'-'+k+'.webp',{method:'POST',body:b});r()},'image/webp',k==='men'?.88:.8));return res};
