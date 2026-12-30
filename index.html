@@ -131,7 +131,8 @@ body:has(#end:not([hidden])) #toast{top:calc(6px + env(safe-area-inset-top,0px))
   <li>Coins: 15 for a round, 50 for winning a match, 10 for losing. Missions and medals give more. Spend them on kites and string colours.</li>
   <li>3D city: walk the rooftops, fight the neighbours' kites and earn 15 coins per cut. To play with a friend, tap "Play with a friend", then "New 3D room", and send the code.</li>
   <li>3D string goes up to 320 m, but very long string is weaker.</li>
-  <li>In 3D a cut kite drifts away on the wind. Run after it, grab its hanging string or pick it up when it lands, then fly that same kite.</li>
+  <li>In 3D a cut kite drifts away on the wind. Run after it, grab its hanging string or pick it up when it lands, then fly that same kite. Catch the thread while the kite is still up and you fly it from there.</li>
+  <li>In 3D the neighbours fight each other too, alone or with a friend in the room. You can cut them and loot their kites, and they run after cut kites as well, so be quick.</li>
   <li>Go down to the 3D streets through the door of a rooftop room. Buy food, kites and clothes in the shops. Stand by any parked scooter and tap "Ride scooter".</li>
   <li>In 3D, jump with Space or "Jump" and punch with Q or "Punch". Run out of strength and you fall.</li>
   <li>2 players on one laptop: player one uses WASD, F to pull, G to release. Player two uses arrows, L to pull, K to release.</li>
@@ -170,7 +171,7 @@ body:has(#end:not([hidden])) #toast{top:calc(6px + env(safe-area-inset-top,0px))
 
 <script>
 {
-const BUILD=15;/* raise on every release: open pages then refresh themselves */
+const BUILD=16;/* raise on every release: open pages then refresh themselves */
 const $=id=>document.getElementById(id), cv=$('cv'), g=cv.getContext('2d');
 const W=1100,H=1150,AX=[260,840],AY=1062,SP=[[290,520],[810,520]],LMIN=30,LMAX=400,WINS=3,TIME=60;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;

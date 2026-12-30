@@ -264,10 +264,10 @@ const kiteTex=new Map(),kiteGeo=(()=>{const g=new T.PlaneGeometry(320/116,416/11
 function kiteMesh(i){if(!kiteTex.has(i)){const t=new T.CanvasTexture(tex(i));t.encoding=T.sRGBEncoding;t.anisotropy=aniso;kiteTex.set(i,new T.MeshStandardMaterial({map:t,emissiveMap:t,emissive:'#fff',emissiveIntensity:.22,transparent:true,alphaTest:.35,side:T.DoubleSide,roughness:.7,fog:false}))}return new T.Mesh(kiteGeo,kiteTex.get(i))}
 const LMIN=11,LMAX=320,label=L=>Math.round(L);
 let clock=0,windOff=0,wind={a:0,v:1};
-function blow(){const c=clock+windOff;wind.a=.5*Math.sin(c*.05)+.15*Math.sin(c*.23);wind.v=clamp(.95+.35*Math.sin(c*.31)+.18*Math.sin(c*1.7),.45,1.6)}
+const gust=c=>({a:.5*Math.sin(c*.05)+.15*Math.sin(c*.23),v:clamp(.95+.35*Math.sin(c*.31)+.18*Math.sin(c*1.7),.45,1.6)});function blow(){Object.assign(wind,gust(clock+windOff))}
 const mkKite=i=>({i,mesh:null,line:null,tail:null,az:0,el:.6,L:6,va:0,ve:0,pull:0,slack:0,st:100,tired:0,T:.42,hp:100,x:0,y:0,on:false,fall:0,pos:V(),hand:V(),roll:0});
 function launch(k,i,dye){k.i=i;if(k.mesh)sc.remove(k.mesh);k.mesh=kiteMesh(i);sc.add(k.mesh);if(!k.line)k.line=new Ribbon(16,new T.MeshBasicMaterial({color:'#fff',side:T.DoubleSide,fog:false,transparent:true,opacity:.95}));k.line.m.visible=true;k.line.m.material.color.set(dye||'#fffdf5');k.dye=dye||'#fffdf5';if(k.tail){k.tail.gone();k.tail=null}if(KITES[i][6]){k.tail=new Ribbon(9,new T.MeshBasicMaterial({color:lin(KITES[i][4]),side:T.DoubleSide,fog:false}));k.tail.p.forEach(p=>p.set(0,-99,0));k.fresh=true}
- Object.assign(k,{az:wind.a,el:.35,L:5,va:0,ve:0,hp:100,st:100,tired:0,on:true,fall:0,T:.4,age:0})}
+ Object.assign(k,{off:null,az:wind.a,el:.35,L:5,va:0,ve:0,hp:100,st:100,tired:0,on:true,fall:0,T:.4,age:0})}
 function drop(k){if(k.mesh)sc.remove(k.mesh);k.mesh=null;if(k.line)k.line.m.visible=false;if(k.tail){k.tail.gone();k.tail=null}k.on=false;k.fall=0}
 /* the kite rides on a sphere around the hand: wind pushes it downwind and holds it up, the hand steers */
 function fly(k,dt){k.age+=dt;if(k.tired&&k.st>30)k.tired=0;const pull=k.pull&&!k.tired?1:0,slack=k.slack&&!pull?1:0;k.st=clamp(k.st+(pull?-34:slack?30:15)*dt,0,100);if(k.st<=0)k.tired=1;k.p=pull;k.s=slack;
@@ -276,14 +276,15 @@ function fly(k,dt){k.age+=dt;if(k.tired&&k.st>30)k.tired=0;const pull=k.pull&&!k
  k.va+=(k.x*v+Math.sin(turn(k.az,wind.a))*4*wind.v+Math.sin(clock*1.9+k.i)*.9*wind.v-k.va)*f;k.ve+=(-k.y*v+(hold-k.el)*(k.y?3:9)+Math.sin(clock*2.7+k.i*2)*.7*wind.v-k.ve)*f;
  k.az+=k.va/k.L*dt;k.el=clamp(k.el+k.ve/k.L*dt,.14,1.28);const o=turn(wind.a,k.az);if(Math.abs(o)>1.3){k.az=wind.a+Math.sign(o)*1.3;k.va*=.5}
  k.T+=(clamp(.42+.1*(wind.v-1)+(pull?.38:slack?-.34:0),0,1)-k.T)*ease(7,dt);k.speed=Math.hypot(k.va,k.ve)/(k.keen||1);
- k.pos.set(Math.sin(k.az)*Math.cos(k.el),Math.sin(k.el),-Math.cos(k.az)*Math.cos(k.el)).multiplyScalar(k.L).add(k.hand)}
+ k.pos.set(Math.sin(k.az)*Math.cos(k.el),Math.sin(k.el),-Math.cos(k.az)*Math.cos(k.el)).multiplyScalar(k.L).add(k.hand);if(k.off){k.off.multiplyScalar(1-ease(2,dt));if(k.off.lengthSq()<.01)k.off=null;else k.pos.add(k.off)}}
 const tmp=V(),tm2=V();
 function show(k,dt){const s=.62+Math.min(k.L,95)*.009+Math.max(0,k.L-95)*.0065;k.mesh.position.copy(k.pos);k.roll+=(clamp(-k.va/16,-.9,.9)-k.roll)*ease(5,dt);
  if(k.fall){k.mesh.rotation.set(Math.sin(clock*2.3)*.9,clock*1.6,Math.sin(clock*3.1)*.8)}else{k.mesh.up.set(0,1,0);k.mesh.lookAt(k.hand);k.mesh.rotateX(-.35);k.mesh.rotateZ(k.roll+Math.sin(clock*6+k.i)*.03)}k.mesh.scale.setScalar(k.fall?Math.max(.62,k.size*=1-dt*.12):k.size=s);
  const p=k.line.p,n=p.length-1;if(!k.fall){const sag=clamp(.13-k.T*.17,.004,.12)*k.L;for(let j=0;j<=n;j++){const t=j/n;p[j].lerpVectors(k.hand,k.pos,t);p[j].y-=4*t*(1-t)*sag}}
  else for(let j=0;j<=n;j++){const t=j/n;p[n-j].set(k.pos.x+Math.sin(clock*2+t*4)*t*1.4,Math.max(k.low||0,k.pos.y-t*9),k.pos.z+Math.cos(clock*1.6+t*5)*t*1.2)}
  k.line.draw(.0014,true);k.line.m.material.color.set(k.T>.93?'#ff5a4a':(k===foe?.kite||k===pal?.kite)&&k.dye==='#fffdf5'?'#7fe3ff':k===mine&&k.dye==='#fffdf5'?'#ffb3cc':k.dye==='rainbow'?'hsl('+(clock*90%360|0)+',95%,68%)':k.dye);
- if(k.tail){const q=k.tail.p;tmp.set(0,-.95,0).applyQuaternion(k.mesh.quaternion).multiplyScalar(s).add(k.pos);if(k.fresh){q.forEach(e=>e.copy(tmp));k.fresh=false}q[0].copy(tmp);for(let j=1;j<q.length;j++){tm2.copy(q[j]).sub(q[j-1]);tm2.y-=1.6*dt;tm2.x+=Math.sin(wind.a+Math.sin(clock*5-j))*wind.v*dt*1.4;tm2.z-=wind.v*dt*1.4;q[j].copy(q[j-1]).add(tm2.setLength(s*.3))}k.tail.draw(s*.09,false)}}
+ if(k.tail)drawTail(k,s,dt)}
+function drawTail(k,s,dt){const q=k.tail.p;tmp.set(0,-.95,0).applyQuaternion(k.mesh.quaternion).multiplyScalar(s).add(k.pos);if(k.fresh){q.forEach(e=>e.copy(tmp));k.fresh=false}q[0].copy(tmp);for(let j=1;j<q.length;j++){tm2.copy(q[j]).sub(q[j-1]);tm2.y-=1.6*dt;tm2.x+=Math.sin(wind.a+Math.sin(clock*5-j))*wind.v*dt*1.4;tm2.z-=wind.v*dt*1.4;q[j].copy(q[j-1]).add(tm2.setLength(s*.3))}k.tail.draw(s*.09,false)}
 /* closest approach of two strings */
 function gap(a,b){const d1=tmp.copy(a.pos).sub(a.hand),d2=tm2.copy(b.pos).sub(b.hand),rx=a.hand.x-b.hand.x,ry=a.hand.y-b.hand.y,rz=a.hand.z-b.hand.z,A=d1.dot(d1),E=d2.dot(d2),F=d2.x*rx+d2.y*ry+d2.z*rz,C=d1.x*rx+d1.y*ry+d1.z*rz,B=d1.dot(d2),D=A*E-B*B;let s=D>1e-6?clamp((B*F-C*E)/D,0,1):0,t=(B*s+F)/E;if(t<0){t=0;s=clamp(-C/A,0,1)}else if(t>1){t=1;s=clamp((B-C)/A,0,1)}
  const x=a.hand.x+d1.x*s,y=a.hand.y+d1.y*s,z=a.hand.z+d1.z*s;return{s,t,x,y,z,d:Math.hypot(x-b.hand.x-d2.x*t,y-b.hand.y-d2.y*t,z-b.hand.z-d2.z*t)}}
@@ -299,7 +300,7 @@ function person(o,x,y,z,ry){const h=human(o);h.root.position.set(x,y,z);h.root.r
 const hurt=(h,t=.7)=>{if(h.body)h.body.hurt=t},swing=h=>{if(h.body)h.body.hit=.42};
 const NAMES=['Pappu','Chintu','Guddu','Raju','Bablu','Pinky','Munna','Sonu','Kallu','Bittu'],folk=[],flyers=[];
 const dress=()=>{const man=rnd()*MEN.length|0,id=MEN[man][0],d=rnd(),e=rnd();return{man,dye:d<.72?1+(e*8|0):0,tone:id==='m1'||id==='m5'?0:id==='m0'||id==='m4'?(e<.5?0:1):d<.36?2:1}};
-[[2,0],[4,0],[3,1],[1,1],[5,1],[2,2],[4,3],[3,3],[1,3],[5,4]].forEach(([c,r],i)=>{const f=at(c,r),q=spot(f,1,1,.1,1)||{x:f.x,z:f.z},p=person(dress(),q.x,f.y,q.z,Math.PI);p.name=NAMES[i];p.skill=[.62,.84,.72,1,.78,.9,.7,.95,.8,.9][i];p.kite=mkKite(0);p.wait=1+i*1.3;p.mind=0;p.goal=[0,.6];p.roof=f;p.reel.visible=true;folk.push(p);flyers.push(p)});
+[[2,0],[4,0],[3,1],[1,1],[5,1],[2,2],[4,3],[3,3],[1,3],[5,4]].forEach(([c,r],i)=>{const f=at(c,r),q=spot(f,1,1,.1,1)||{x:f.x,z:f.z},p=person(dress(),q.x,f.y,q.z,Math.PI);p.name=NAMES[i];p.skill=[.62,.84,.72,1,.78,.9,.7,.95,.8,.9][i];p.kite=mkKite(0);p.wait=1+i*1.3;p.mind=0;p.goal=[0,.6];p.roof=f;p.reel.visible=true;p.no=0;folk.push(p);flyers.push(p)});
 for(const f of roofs){if(flyers.some(p=>p.roof===f)&&rnd()<.5)continue;if(f===at(HC,0))continue;if(f.cot&&rnd()<.75){const p=person(dress(),f.cot.x+.12,f.y,f.cot.z,Math.PI/2);p.rest='sit';folk.push(p)}else if(rnd()<.4){const q=spot(f,.8,.8);if(q){const p=person(dress(),q.x,f.y,q.z,rnd()*6);p.rest=rnd()<.3?'wave':rnd()<.3?'look':'';folk.push(p)}}}
 /* people of the street, made one per frame after the start so opening stays quick */
 const crowd=[],todo=[];
@@ -350,9 +351,9 @@ const big=(a,b,t)=>{const e=$('#r3b');e.textContent=a;if(b){const s=document.cre
 
 /* ---------- controls ---------- */
 const stop=new AbortController(),on=(e,t,f,o={})=>e.addEventListener(t,f,{signal:stop.signal,...o});
-const keys=new Set(),held={},stick={id:null,x:0,y:0,sx:0,sy:0},eye={id:null,x:0,y:0};let yaw=0,pitch=.12,dressing=false,flying=false,mine=mkKite(0),over=0,foe=null,dare=null,dareIn=6,loot=null,live=true,hint=int(saved.hint,9);
+const keys=new Set(),held={},stick={id:null,x:0,y:0,sx:0,sy:0},eye={id:null,x:0,y:0};let yaw=0,pitch=.12,dressing=false,flying=false,mine=mkKite(0),over=0,foe=null,live=true,hint=int(saved.hint,9);
+for(const p of folk)p.base={x:p.x,y:p.y,z:p.z,ry:p.ry};folk.forEach((p,i)=>p.name??=['Golu','Tinku','Rinku','Chhotu','Bunty','Lalla','Monu','Titu','Jaggu','Nandu'][i%10]);
 let air=false,vy=0,peak=0,kx=0,kz=0,downT=0,dum=100,cool=0,haath=null,punchN=0,hitN=0,hitOut=null;/* haath: the looted kite in hand */
-const lootOver=()=>{loot&&drop(loot.k);loot=null;ring.visible=false};
 on(cv,'pointerdown',e=>{e.preventDefault();api.wake();try{cv.setPointerCapture(e.pointerId)}catch{}const look=!flying&&(e.pointerType==='mouse'||e.clientX>innerWidth*.5||stick.id!==null);if(look){if(eye.id===null)Object.assign(eye,{id:e.pointerId,x:e.clientX,y:e.clientY})}else if(stick.id===null){Object.assign(stick,{id:e.pointerId,x:0,y:0,sx:e.clientX,sy:e.clientY});const j=$('#r3j');j.hidden=false;j.style.left=e.clientX+'px';j.style.top=e.clientY+'px';j.firstChild.style.transform=''}});
 on(cv,'pointermove',e=>{if(e.pointerId===eye.id){yaw-=(e.clientX-eye.x)*.006;pitch=clamp(pitch+(e.clientY-eye.y)*.004,-.5,.9);eye.x=e.clientX;eye.y=e.clientY}else if(e.pointerId===stick.id){let x=(e.clientX-stick.sx)/48,y=(e.clientY-stick.sy)/48;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}stick.x=x;stick.y=y;$('#r3j').firstChild.style.transform=`translate(${x*46}px,${y*46}px)`}});
 const lift=e=>{if(e.pointerId===eye.id)eye.id=null;if(e.pointerId===stick.id){stick.id=null;stick.x=stick.y=0;$('#r3j').hidden=true}};for(const t of['pointerup','pointercancel','lostpointercapture'])on(cv,t,lift);
@@ -365,47 +366,33 @@ const input=()=>{const k=c=>keys.has(c)?1:0;let x=stick.x+(k('KeyD')||k('ArrowRi
 /* ---------- a friend in the same place ----------
    Each side moves its own player and kite and sends them. The host decides pech, cuts and who caught the fallen kite. */
 const boss=!!duo?.host,num=(v,a,b,d=0)=>Number.isFinite(v)?clamp(v,a,b):d,short=v=>Math.round(v*1000)/1000,WEAR=['man','dye','tone'],LIMS=[MEN.length,DYES.length,4];
-let pal=null,palSeq=-1,apart=0,sendT=0,sendSeq=0,launches=0,lookN=boss?1:0,kaat=[0,0],ev=[0],evSeen=null,got=[0,0],gotSeen=null,limp=false,hitSeen=null,lastBike=null;
+let pal=null,palSeq=-1,apart=0,sendT=0,sendSeq=0,launches=0,lookN=boss?1:0,kaat=[0,0],limp=false,hitSeen=null,lastBike=null;
 const tagOf=n=>{const m=new T.SpriteMaterial({map:tx(256,64,c=>{c.font='800 34px "Baloo 2",sans-serif';const w=Math.min(250,c.measureText(n).width+34);c.fillStyle='#fff8e6';c.beginPath();c.moveTo(128-w/2+12,8);c.arcTo(128+w/2,8,128+w/2,56,12);c.arcTo(128+w/2,56,128-w/2,56,12);c.arcTo(128-w/2,56,128-w/2,8,12);c.arcTo(128-w/2,8,128+w/2,8,12);c.fill();c.fillStyle='#2a1538';c.textAlign='center';c.textBaseline='middle';c.fillText(n,128,34,w-20)}),depthTest:false,sizeAttenuation:false,transparent:true,toneMapped:false,fog:false}),e=new T.Sprite(m);e.scale.set(.2,.05,1);e.renderOrder=9;sc.add(e);return e};
 const wipe=h=>{h.gone=true;sc.remove(h.root);h.body?.m.dispose()};
-function parcel(){const m={r:5,q:++sendSeq,n:api.me(),w:WEAR.map(k=>me[k]),p:[hero.x,hero.y,hero.z,hero.ry%(2*Math.PI),hero.v].map(short),l:[look,lookN],k:mine.on&&!mine.fall?[mine.i,mine.dye,...[mine.az,mine.el,mine.L,mine.va,mine.ve].map(short),mine.p?1:0,mine.s?1:0,short(mine.age),launches]:0,s:[air?1:0,downT>0?1:0,punchN,flying?0:haath===null?-1:haath],b:lastBike?[lastBike.id,...[lastBike.x,lastBike.z,lastBike.ry%(2*Math.PI),lastBike.v,lastBike.lean].map(short),riding===lastBike?1:0,lastBike.n]:0,x:hitOut};
- if(boss)m.h={hp:[mine.hp,pal?pal.kite.hp:100].map(short),f:foe?1:0,c:kaat,e:ev,g:got,t:short(clock)};return m}
-function heard(o){if(!live||!duo||!o||o.r!==5||!Array.isArray(o.p)||!Array.isArray(o.w)||!(o.q>palSeq))return;palSeq=o.q;apart=0;
+function parcel(){const m={r:6,q:++sendSeq,n:api.me(),w:WEAR.map(k=>me[k]),p:[hero.x,hero.y,hero.z,hero.ry%(2*Math.PI),hero.v].map(short),l:[look,lookN],k:mine.on?kitePack(mine,launches):0,c:claim,s:[air?1:0,downT>0?1:0,punchN,flying?0:haath===null?-1:haath],b:lastBike?[lastBike.id,...[lastBike.x,lastBike.z,lastBike.ry%(2*Math.PI),lastBike.v,lastBike.lean].map(short),riding===lastBike?1:0,lastBike.n]:0,x:hitOut};
+ if(boss){m.h={hp:[mine.hp,pal?pal.kite.hp:100].map(r2),f:PAL.with?codeOf(PAL.with):-1,c:kaat,e:evs.filter(e=>clock-e[0]<1.6).map(e=>e[1]),n:evN,z:pal?.dead??-1,d:dared,t:short(clock)};worldPack(m)}return m}
+function heard(o){if(live&&duo&&o&&o.r===5&&!pal){say='Your friend has an older version. Both of you refresh the page.';sayT=6}if(!live||!duo||!o||o.r!==6||!Array.isArray(o.p)||!Array.isArray(o.w)||!(o.q>palSeq))return;palSeq=o.q;apart=0;
  const n=typeof o.n==='string'&&o.n.trim()?o.n.trim().slice(0,14):'Friend',w=WEAR.map((_,i)=>int(o.w[i],LIMS[i])),id=w.join(),to={x:num(o.p[0],-90,90),y:num(o.p[1],0,30),z:num(o.p[2],-90,90),ry:num(o.p[3],-7,7),v:num(o.p[4],0,8)};
- if(!pal||pal.id!==id){const old=pal,h=person(Object.fromEntries(WEAR.map((k,i)=>[k,w[i]])),...(old?[old.x,old.y,old.z,old.ry]:[to.x,to.y,to.z,to.ry]));if(old)wipe(old);else{say=n+' is on this roof too! Both fly your kites and cross strings.';sayT=7;hitSeen=null;api.tone(660,.12);api.tone(880,.2,.12)}Object.assign(h,{id,name:old?.name,tag:old?.tag,kite:old?.kite||mkKite(0),dead:old?.dead,joy:old?.joy||0,punchN:old?.punchN,st:[0,0,0,-1]});if(foe===old&&old)foe=h;pal=h}
+ if(!pal||pal.id!==id){const old=pal,h=person(Object.fromEntries(WEAR.map((k,i)=>[k,w[i]])),...(old?[old.x,old.y,old.z,old.ry]:[to.x,to.y,to.z,to.ry]));if(old)wipe(old);else{say=n+' is on this roof too! Both fly your kites and cross strings.';sayT=7;hitSeen=null;api.tone(660,.12);api.tone(880,.2,.12)}Object.assign(h,{id,name:old?.name,tag:old?.tag,kite:old?.kite||mkKite(0),dead:old?.dead,joy:old?.joy||0,punchN:old?.punchN,st:[0,0,0,-1]});pal=h}
  if(pal.name!==n){pal.name=n;if(pal.tag){sc.remove(pal.tag);pal.tag.material.map.dispose();pal.tag.material.dispose()}pal.tag=tagOf(n)}
+ if(boss&&o.c){const l=loots.find(l=>l.id===o.c);if(l&&touch(to,l,4,6,4))grant(l,PAL)}
  pal.to=to;if(Math.hypot(to.x-pal.x,to.z-pal.z)>5||Math.abs(to.y-pal.y)>4)Object.assign(pal,{x:to.x,y:to.y,z:to.z});
  if(Array.isArray(o.s)){const q=o.s;pal.st=[q[0]?1:0,q[1]?1:0,0,int(q[3],KITES.length,-1)];if(pal.punchN!==undefined&&q[2]!==pal.punchN)swing(pal);pal.punchN=q[2]}
  if(Array.isArray(o.b)){const q=o.b,b=bikes[int(q[0],bikes.length,-1)];if(b){const n=num(q[7],0,1e6);if(riding===b){if(q[6]&&(n>b.n||(n===b.n&&!boss)))getOff()}else if(n>=b.n){Object.assign(b,{n,v:num(q[4],-20,20),lean:num(q[5],-1,1),tx:num(q[1],-90,90),tz:num(q[2],-90,90),try:num(q[3],-7,7)});if(q[6]){b.tx+=Math.sin(b.try)*b.v*.1;b.tz+=Math.cos(b.try)*b.v*.1}b.by=q[6]?pal:null;if(Math.hypot(b.tx-b.x,b.tz-b.z)>6){b.x=b.tx;b.z=b.tz}}}pal.bike=q[6]&&b&&b.by===pal?b:null}else pal.bike=null;
  if(Array.isArray(o.x)){if(hitSeen===null)hitSeen=o.x[0];else if(o.x[0]!==hitSeen){hitSeen=o.x[0];if(Math.hypot(pal.to.x-hero.x,pal.to.z-hero.z)<4&&Math.abs(pal.to.y-hero.y)<1.6)struck(num(o.x[2],-1,1),num(o.x[3],-1,1),o.x[1]===2,pal.name)}}else if(hitSeen===null)hitSeen=0;
  if(Array.isArray(o.l)&&o.l[1]>lookN&&Object.keys(LOOKS).includes(o.l[0])){lookN=num(o.l[1],0,1e6);light(o.l[0]);txt($('#r3l'),'Time: '+LOOKS[look].n)}
- const h=!boss&&o.h;if(h&&Array.isArray(h.e)&&Array.isArray(h.g)&&Array.isArray(h.hp)&&Array.isArray(h.c)){const t=num(h.t,0,1e7);if(evSeen===null)windOff=t-clock;else windOff+=(t-clock-windOff)*.05;
-  kaat=[int(h.c[0],1e4),int(h.c[1],1e4)];if(evSeen===null){evSeen=h.e[0];gotSeen=h.g[0]}else if(h.e[0]!==evSeen){evSeen=h.e[0];fell(h.e)}if(h.g[0]!==gotSeen){gotSeen=h.g[0];took(h.g[1]===1)}
-  const f=h.f&&mine.on&&pal.kite.on&&!mine.fall?pal:null;if(f&&!foe){api.tone(520,.1);if(hint<3)hint=3}foe=f;mine.hp=num(h.hp[1],0,100,100);pal.kite.hp=num(h.hp[0],0,100,100)}
- const a=o.k,k=pal.kite;if(Array.isArray(a)&&a[10]!==pal.dead){if(!k.on||k.no!==a[10]){const dye=typeof a[1]==='string'&&/^(#[0-9a-f]{3,8}|rainbow)$/i.test(a[1])?a[1]:null;launch(k,int(a[0],KITES.length),dye);k.no=a[10];k.az=num(a[2],-7,7);k.el=num(a[3],.1,1.4,.5);k.L=num(a[4],3,LMAX,11)}
-   k.to={az:num(a[2],-7,7),el:num(a[3],.1,1.4,.5),L:num(a[4],3,LMAX,11),va:num(a[5],-60,60),ve:num(a[6],-60,60),t:0};k.p=a[7]?1:0;k.s=a[8]?1:0;k.age=num(a[9],0,1e6)}
- else if(k.on){drop(k);if(foe===pal)foe=null}}
+ if(!boss)worldHear(o);mirror(pal,o.k);if(!pal.kite.on&&foe===PAL)foe=null}
 function palMove(dt){const o=pal,t=o.to,k=o.kite,e=ease(11,dt),st=o.st;o.x+=(t.x-o.x)*e;o.y+=(t.y-o.y)*e;o.z+=(t.z-o.z)*e;o.ry+=turn(o.ry,t.ry)*e;o.v+=((apart>.6?0:t.v)-o.v)*e;o.joy=Math.max(0,o.joy-dt);if(o.bike){o.x=o.bike.x;o.z=o.bike.z;o.ry=o.bike.ry}
  o.root.position.set(o.x,o.y,o.z);o.root.rotation.set(0,o.ry,o.bike?-o.bike.lean:0);o.reel.visible=k.on;if(k.on)o.reel.rotation.x+=dt*(k.s?22:k.p?-18:0);back(o,st[3]);animate(o,dt,{v:o.bike?0:o.v,t:clock+1,act:o.bike?'ride':k.on?'kite':o.joy>0&&o.v<.2?'cheer':'',pull:k.p,slack:k.s,el:k.el,air:st[0],down:st[1],lift:o.bike?.33:0,back:o.bike?-.38:0});
  o.tag.position.set(o.x,o.y+2.12,o.z);o.tag.visible=!dressing;
- if(k.on){const q=k.to;q.t=Math.min(.35,q.t+dt);const f=ease(13,dt);k.az+=turn(k.az,q.az+q.va/q.L*q.t)*f;k.el+=(clamp(q.el+q.ve/q.L*q.t,.1,1.35)-k.el)*f;k.L+=(q.L-k.L)*f;k.va=q.va;k.ve=q.ve;k.speed=Math.hypot(q.va,q.ve);k.T+=(clamp(.42+(k.p?.38:k.s?-.34:0),0,1)-k.T)*ease(7,dt);handOf(o,k.hand);
-  k.pos.set(Math.sin(k.az)*Math.cos(k.el),Math.sin(k.el),-Math.cos(k.az)*Math.cos(k.el)).multiplyScalar(k.L).add(k.hand);show(k,dt);if(flying)o.tag.position.set(k.pos.x,k.pos.y+1.9*k.size,k.pos.z)}}
-/* only the host runs this */
-function judge(dt){const k=pal.kite;let q=null;if(mine.on&&!mine.fall&&k.on&&mine.age>2.5&&k.age>2.5){q=gap(mine,k);const h=foe===pal,m=h?.02:.08;if(!(q.s>m&&q.t>m&&q.d<(h?4:1.2)+Math.min(mine.L,k.L)*.008))q=null}
- if(!!q!==!!foe){foe=q?pal:null;if(q){api.tone(520,.1);if(hint<3)hint=3}}
- if(!q){mine.hp=Math.min(100,mine.hp+5*dt);k.hp=Math.min(100,k.hp+5*dt);return}
- meet=q;const a=11*bite(mine,q.s)*soak(k,q.t)*dt,b=11*bite(k,q.t)*soak(mine,q.s)*dt;k.hp-=a;mine.hp-=b;
- if(Math.min(k.hp,mine.hp)<=0){const who=k.hp<mine.hp||(k.hp===mine.hp&&Math.random()<.5)?1:0,l=who?pal:hero;kaat[1-who]++;ev=[ev[0]+1,who,...landing((who?k:mine).pos).map(short)];fell(ev)}}
-/* a cut, told to both sides: e = [number, who lost, x, y, z of the landing] */
-function fell(e){const at=[num(e[2],-90,90),num(e[3],0,30),num(e[4],-90,90),num(e[5],4,70,20),num(e[6],-500,500),num(e[7],0,400,40),num(e[8],-500,500),num(e[9],-500,500),num(e[10],-500,500)];if(!pal)return;if(e[1]===(boss?0:1))lostMine(at);else{pal.dead=pal.kite.no;cutDown(pal,true,at)}if(pal)pal.joy=e[1]===(boss?0:1)?3:0}
-function took(byMe){if(byMe)caught();else if(pal){big(pal.name+' caught it!','',2.4);api.tone(300,.2);lootOver()}}
-function lonely(msg){duo=null;if(pal){drop(pal.kite);sc.remove(pal.tag);wipe(pal)}pal=null;foe=null;$('#r3q').hidden=true;ui.classList.remove('r3duo');for(const b of bikes)b.by=null;say=msg+' Leave to start a new room.';sayT=9;dareIn=6}
+ if(k.on){glide(o,k,dt);if(flying)o.tag.position.set(k.pos.x,k.pos.y+1.9*k.size,k.pos.z)}}
+function lonely(msg){duo=null;if(pal){drop(pal.kite);sc.remove(pal.tag);wipe(pal)}pal=null;foe=null;PAL.with=null;evDone=null;for(const p of folk){p.to=null;p.chase=p.path=p.vs=p.with=null;p.wait=2+Math.random()*5}$('#r3q').hidden=true;ui.classList.remove('r3duo');for(const b of bikes)b.by=null;say=msg+' Leave to start a new room.';sayT=9;ME.t=6}
 
 /* ---------- actions ---------- */
 const kiteBtn=()=>{$('#r3k').textContent=flying?'Bring kite in'+(fine?' (E)':''):(haath===null?'Fly kite':'Fly '+KITES[haath][0])+(fine?' (E)':'')};
 /* a kite carried on the back */
 function back(h,i){if(h.pack===i)return;if(h.packM){h.root.remove(h.packM);h.packM=null}h.pack=i;if(i>=0){const m=kiteMesh(i);m.scale.setScalar(.36);m.position.set(0,1.18,-.21);m.rotation.set(.12,Math.PI,.35);h.root.add(m);h.packM=m}}
-function setFly(v){flying=v;letGo();ui.classList.toggle('r3fly',v);$('#r3p').hidden=!v;kiteBtn();hero.reel.visible=v;if(v){launches++;launch(mine,haath??api.skin(),api.dye());hero.ry=Math.PI-wind.a;dareIn=5}else{drop(mine);foe=null;dare=null;yaw=-(mine.az||0);pitch=.12}}
+function setFly(v,held3){flying=v;letGo();ui.classList.toggle('r3fly',v);$('#r3p').hidden=!v;kiteBtn();hero.reel.visible=v;if(v){launches++;if(!held3)launch(mine,haath??api.skin(),api.dye());hero.ry=Math.PI-wind.a;ME.t=duo?12:5}else{drop(mine);foe=ME.with=null;for(const p of folk)if(p.vs===ME)p.vs=null;yaw=-(mine.az||0);pitch=.12}}
 $('#r3k').onclick=()=>{api.wake();if(over>0||dressing||buying||passing||riding||air||downT>0||(!flying&&hero.y<3))return;setFly(!flying);api.tone(flying?660:440,.15)};
 $('#r3l').onclick=()=>{const k=Object.keys(LOOKS);light(k[(k.indexOf(look)+1)%4]);lookN++;keep();txt($('#r3l'),'Time: '+LOOKS[look].n)};
 /* doors and shops */
@@ -475,26 +462,150 @@ $('#r3d').onclick=()=>{if(buying||passing||air||downT>0)return;if(riding)getOff(
  for(const[t,k,l]of rows){const h=document.createElement('h3'),r=document.createElement('div');h.textContent=t;r.className='row';r.setAttribute('role','group');r.setAttribute('aria-label',t);l.forEach((v,i)=>{const b=document.createElement('button');if(v[0]==='#'){b.className='dab';b.style.background=v;b.setAttribute('aria-label',t+' '+(i+1))}else b.textContent=v||'Original';b.setAttribute('aria-pressed',me[k]===i);b.onclick=()=>{me[k]=i;[...r.children].forEach((e,j)=>e.setAttribute('aria-pressed',j===i));const o=hero;hero=person({...me},o.x,o.y,o.z,o.ry);const t0=clock;const swap=()=>{if(!hero.body&&live&&clock-t0<12){setTimeout(swap,60);return}wipe(o)};swap()};r.append(b)});c.append(h,r)}}
 /* A cut kite goes where the wind takes it: straight downwind from where it was cut, longer the higher it was.
    If that is outside the mohalla, the wind bends it back to the nearest edge. Gives x,y,z of the landing, seconds, start, bend */
-function landing(p){const dur=clamp((p.y-6)/2.1,7,58),wv=2.6*wind.v,dx=Math.sin(wind.a)*wv*dur,dz=-Math.cos(wind.a)*wv*dur,nx=p.x+dx,nz=p.z+dz,X=clamp(nx,TOWN.x0+4,TOWN.x1-4),Z=clamp(nz,TOWN.z0+4,TOWN.z1-4),cx=p.x+clamp(dx*.7,-60,60),cz=p.z+clamp(dz*.7,-60,60);let best=[home.x,home.y,home.z];
+function landing(p){const dur=clamp((p.y-6)/2.1,7,58),wv=2.6*wind.v,dx=Math.sin(wind.a)*wv*dur,dz=-Math.cos(wind.a)*wv*dur,nx=p.x+dx,nz=p.z+dz,X=clamp(nx,TOWN.x0+4,TOWN.x1-4),Z=clamp(nz,TOWN.z0+4,TOWN.z1-4),cx=p.x+clamp(dx*.7,-60,60),cz=p.z+clamp(dz*.7,-60,60);return[...nearOpen(X,Z),dur,p.x,p.y,p.z,cx,cz]}
+/* the nearest place where a person can stand */
+function nearOpen(X,Z){let best=[home.x,home.y,home.z];X=clamp(X,TOWN.x0+4,TOWN.x1-4);Z=clamp(Z,TOWN.z0+4,TOWN.z1-4);
  out:for(let q=0;q<16;q+=.5)for(let k=0;k<12;k++){const a=k/12*6.283+q,x=X+Math.cos(a)*q,z=Z+Math.sin(a)*q;if(x<TOWN.x0+1||x>TOWN.x1-1||z<TOWN.z0+1||z>TOWN.z1-1)continue;const f=roofs.find(f=>Math.abs(x-f.x)<f.hx-.7&&Math.abs(z-f.z)<f.hz-.7),y=f?f.y:0;if(!f&&roofs.some(f=>Math.abs(x-f.x)<f.hx+.3&&Math.abs(z-f.z)<f.hz+.3))continue;if(free(x,z,y)&&[[.5,0],[-.5,0],[0,.5],[0,-.5]].filter(o=>free(x+o[0],z+o[1],y)).length>2){best=[x,y,z];break out}}
- return[...best,dur,p.x,p.y,p.z,cx,cz]}
-function falls(k,at){if(loot)lootOver();if(!k.mesh){const p=k.pos.clone();launch(k,k.i,k.dye);k.pos.copy(p);k.size=1}const o=mkKite(k.i);Object.assign(o,{mesh:k.mesh,line:k.line,tail:k.tail,dye:k.dye,on:true,fall:1,size:k.size||1,L:k.L,T:.2,pos:k.pos.clone(),low:at[1]+.05});loot={k:o,from:V(at[4],at[5],at[6]),off:k.pos.clone().sub(V(at[4],at[5],at[6])),cx:at[7],cz:at[8],x:at[0],y:at[1],z:at[2],dur:at[3],t:0,left:at[1]<3?80:60};ring.position.set(at[0],at[1]+3.5,at[2]);const n=mkKite(k.i);n.az=k.az;return n}
-function caught(){const i=loot?loot.k.i:0,up=loot&&loot.t<loot.dur;api.credit({loot:1},10);big('Caught it!',(up?'Right out of the air! ':'')+KITES[i][0]+' is yours, now fly it',2.8);api.tone(880,.12);api.tone(1175,.2,.1);lootOver();haath=i;kiteBtn();if(hint<5)hint=5}
-function cutDown(p,byMe,at){const k=p.kite;for(const q of folk)q.joy=3.5+Math.random();burst(k.pos.x,k.pos.y,k.pos.z,24);api.crowd();
- if(byMe){big('Bo Kaate!',p.name+'’s kite is cut!',4.2);api.announce(p.name);try{navigator.vibrate?.(180)}catch{}api.credit({cut:1},15);if(loot)lootOver();
-  p.kite=falls(k,at||landing(k.pos))}
- p.wait=14;if(dare===p)dare=null;if(foe===p)foe=null;dareIn=5}
-function lostMine(at){for(const q of folk)q.joy=2.5;burst(mine.pos.x,mine.pos.y,mine.pos.z,20);big('You are cut!',(foe?foe.name:'A neighbour')+' cut your kite',3.6);api.crowd();foe=dare=null;haath=null;kiteBtn();const duel=!!at;mine=falls(mine,at||landing(mine.pos));over=2;limp=true;if(duel)api.announce(api.me())}
+ return best}
+function caught(l,p,air){api.credit({loot:1},10);api.tone(880,.12);api.tone(1175,.2,.1);claim=0;haath=l.i;kiteBtn();if(hint<5)hint=5;
+ const fly2=air&&!flying&&!riding&&!busy()&&over<=0&&hero.y>3;let up=false;if(fly2){const h=handOf(hero,V());up=takeUp(mine,l.i,l.dye,p,h);if(up){setFly(true,true);ME.t=9}}
+ big(up?'You have the string!':'Caught it!',KITES[l.i][0]+(up?' is still up. Fly it from here!':' is yours, now fly it'),2.8)}
+const cutDown=p=>cut(p,ME,.5);
+function lostMine(W){for(const q of folk)q.joy=2.5;big('You are cut!',W?W.name+' cut your kite':'Your string snapped',3.6);api.crowd();foe=ME.with=null;haath=null;kiteBtn();drop(mine);over=2;limp=true;if(W===PAL)api.announce(api.me())}
 
 /* ---------- each frame ---------- */
 const cp=V(),ct=V(),want=V(),aim=V();let first=true,boot=0;
-let meet=null;
+let meet=null,loot=null;/* loot: the loose kite nearest to the player */
 function handOf(p,out){const b=p.body;if(b){b.B[0].updateMatrixWorld(true);out.setFromMatrixPosition(b.B[BN.rh].matrixWorld)}else out.set(p.x,p.y+1.6,p.z);return out}
-function mindOf(p,dt){const k=p.kite;k.keen=p===dare?2:1;p.mind-=dt;if(!k.on){p.wait-=dt;p.act='';if(p.wait<0)launch(k,Math.random()*KITES.length|0,Math.random()<.3?api.dyeAny():null);return}
- if(p===dare&&mine.on&&!mine.fall){/* aim the string through the player's string */
-  aim.lerpVectors(mine.hand,mine.pos,.72).sub(k.hand);const l=aim.length(),az=Math.atan2(aim.x,-aim.z),el=Math.asin(clamp(aim.y/l,-1,1)),wob=foe===p?.02:.05;p.goal=[az+Math.sin(clock*1.7)*wob,el+Math.cos(clock*1.3)*wob];const need=l*1.3;k.slack=k.L<need?1:0;k.pull=!k.slack&&foe===p&&k.st>30&&Math.sin(clock*1.1+p.ph)>-.1?1:k.L>need+14?1:0;if(foe===p&&k.L>need&&!k.pull)k.slack=Math.sin(clock*.9)>.4?1:0}
+function mindOf(p,dt){const k=p.kite;p.mind-=dt;if(!k.on){p.act='';p.vs=null;if(!p.chase&&!p.path)p.wait-=dt;if(p.wait<0&&!p.chase&&!p.path&&!(p.fall>0)){launch(k,p.next??(Math.random()*KITES.length|0),Math.random()<.3?api.dyeAny():null);k.no=++p.no;p.next=null;back(p,-1);p.wait=9}return}
+ const E=p.vs,t=E?.kite,hero2=E===ME||E===PAL;if(E&&(!t?.on||(!hero2&&p.with!==E&&(p.vsT-=dt)<0)))p.vs=null;k.keen=p.vs?2:1;
+ if(p.vs){/* aim the string through the other string */
+  const on2=p.with===E;aim.lerpVectors(t.hand,t.pos,.72).sub(k.hand);const l=aim.length(),az=Math.atan2(aim.x,-aim.z),el=Math.asin(clamp(aim.y/l,-1,1)),wob=on2?.02:.05;p.goal=[az+Math.sin(clock*1.7)*wob,el+Math.cos(clock*1.3)*wob];const need=l*1.3;k.slack=k.L<need?1:0;k.pull=!k.slack&&on2&&k.st>30&&Math.sin(clock*1.1+p.ph)>-.1?1:k.L>need+14?1:0;if(on2&&k.L>need&&!k.pull)k.slack=Math.sin(clock*.9)>.4?1:0}
+ else if(p.with){/* hold the place and fight back */k.pull=k.st>30&&k.L>LMIN+5&&Math.sin(clock*1.1+p.ph)>-.1?1:0;k.slack=k.pull?0:1;p.mind=.5}
  else if(p.mind<0){p.mind=1.5+Math.random()*2.5;p.goal=[wind.a+(Math.random()-.5)*1.5,.4+Math.random()*.6];k.slack=k.L<26||(Math.random()<.3&&k.L<62)?1:0;k.pull=!k.slack&&k.L>38&&Math.random()<.35?1:0}
  k.x=clamp(turn(k.az,p.goal[0])*5,-1,1)*.85;k.y=clamp((k.el-p.goal[1])*5,-1,1)*.85;if(Math.abs(k.y)<.1)k.y=.001}
+
+/* ---------- cut kites: cloth and thread moved by weight, wind and what they touch ---------- */
+const CELL=.5,GW=Math.ceil((TOWN.x1-TOWN.x0)/CELL)+1,GH=Math.ceil((TOWN.z1-TOWN.z0)/CELL)+1,tops=new Float32Array(GW*GH),TSZ=6,TWq=Math.ceil(GW*CELL/TSZ)+1,tiles=Array.from({length:TWq*(Math.ceil(GH*CELL/TSZ)+1)},()=>({f:[],s:[]}));
+{const put=(q,h)=>{for(let i=Math.max(0,Math.floor((q.x0-TOWN.x0)/CELL));i<=Math.min(GW-1,Math.floor((q.x1-TOWN.x0)/CELL));i++)for(let j=Math.max(0,Math.floor((q.z0-TOWN.z0)/CELL));j<=Math.min(GH-1,Math.floor((q.z1-TOWN.z0)/CELL));j++){const y=h((i+.5)*CELL+TOWN.x0,(j+.5)*CELL+TOWN.z0);if(y>tops[j*GW+i])tops[j*GW+i]=y}},
+ sort=(q,k)=>{for(let i=Math.max(0,Math.floor((q.x0-.5-TOWN.x0)/TSZ));i<=Math.min(TWq-1,Math.floor((q.x1+.5-TOWN.x0)/TSZ));i++)for(let j=Math.max(0,Math.floor((q.z0-.5-TOWN.z0)/TSZ));j<=Math.floor((q.z1+.5-TOWN.z0)/TSZ);j++)tiles[j*TWq+i]?.[k].push(q)};
+ for(const f of floors){sort(f,'f');put(f,f.a===undefined?()=>f.ya:(x,z)=>lerp(f.ya,f.yb,clamp(((f.along?x:z)-f.a)/(f.b-f.a),0,1)))}
+ for(const s of solids){sort(s,'s');if(s.y1<20&&Math.min(s.x1-s.x0,s.z1-s.z0)>.15)put(s,()=>s.y1)}}
+const topAt=(x,z)=>{const i=Math.floor((x-TOWN.x0)/CELL),j=Math.floor((z-TOWN.z0)/CELL);return i<0||j<0||i>=GW||j>=GH?0:tops[j*GW+i]};
+/* the same walking rules as floorAt and free, but only looking at what is close by */
+function stand(x,z,y){const t=tiles[Math.floor((z-TOWN.z0)/TSZ)*TWq+Math.floor((x-TOWN.x0)/TSZ)];if(!t)return null;let b=-1e9;for(const f of t.f)if(x>=f.x0&&x<=f.x1&&z>=f.z0&&z<=f.z1){const h=f.a===undefined?f.ya:lerp(f.ya,f.yb,clamp(((f.along?x:z)-f.a)/(f.b-f.a),0,1));if(h<=y+.5&&h>b)b=h}if(b<y-.6)return null;for(const s of t.s)if(s.y1>b+.25&&s.y0<b+1.6&&x>s.x0-RAD&&x<s.x1+RAD&&z>s.z0-RAD&&z<s.z1+RAD)return null;return b}
+/* wind at a height. Past the edge of the town it turns back, so nothing is lost for good */
+function windAt(p,o){const v=3.1*wind.v*Math.pow(clamp(p.y,3,70)/20,.16),e=(q,a,b,w)=>{const lo=q-a,hi=b-q;if(w<0)w*=clamp((lo-3)/14,0,1);if(w>0)w*=clamp((hi-3)/14,0,1);return lo<3&&w<1.2?w+Math.min(12,(3-lo)*.6):hi<3&&w>-1.2?w-Math.min(12,(3-hi)*.6):w};o.x=e(p.x,TOWN.x0,TOWN.x1,Math.sin(wind.a)*v);o.z=e(p.z,TOWN.z0,TOWN.z1,-Math.cos(wind.a)*v);return o}
+const wv=V(),old3=V();
+/* a thread is a row of points that cannot stretch. The first point is the kite, or a hand that holds it */
+class Thread{constructor(n,len){this.n=n;this.len=len;this.p=Array.from({length:n},()=>V());this.v=Array.from({length:n},()=>V());this.o=Array.from({length:n},()=>V());this.on=new Uint8Array(n)}
+ lay(a,dx,dy,dz){const s=this.len/(this.n-1);this.p.forEach((p,i)=>p.set(a.x+dx*s*i,a.y+dy*s*i,a.z+dz*s*i))}
+ step(dt,kite,hand){const n=this.n,h=dt/2,s=this.len/(n-1),P=this.p;for(let r=0;r<2;r++){
+  for(let i=0;i<n;i++){const p=P[i],v=this.v[i];this.o[i].copy(p);if(hand&&!i){p.copy(hand);continue}if(kite&&!i){kite(p,v,h);p.addScaledVector(v,h);continue}windAt(p,wv);const f=1-Math.exp(-3.5*h);if(this.on[i]){const g=Math.exp(-3*h);v.x*=g;v.z*=g}else{v.x+=(wv.x*.9-v.x)*f;v.z+=(wv.z*.9-v.z)*f}v.y+=(-3.4-v.y)*f;p.addScaledVector(v,h)}
+  for(let q=0;q<14;q++)for(let e=0;e<n-1;e++){const i=q&1?n-2-e:e,a=P[i],b=P[i+1],dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d<=s)continue;const wa=i?1:hand||this.trust?0:.2,k=(d-s)/d/(wa+1);a.x+=dx*k*wa;a.y+=dy*k*wa;a.z+=dz*k*wa;b.x-=dx*k;b.y-=dy*k;b.z-=dz*k}
+  for(let i=hand?1:0;i<n;i++){const p=P[i],o=this.o[i],m=kite&&!i?.3:.04;let t=!i&&this.trust?-9:topAt(p.x,p.z)+m;this.on[i]=0;if(p.y<t){if(t-p.y>.8&&topAt(o.x,o.z)+m<=o.y+.05){p.x=o.x;p.z=o.z;t=topAt(p.x,p.z)+m}if(p.y<t){p.y=t;this.on[i]=1}}
+   const v=this.v[i].copy(p).sub(o).multiplyScalar(1/h),l=v.length();if(l>30)v.multiplyScalar(30/l)}}}}
+const loots=[],stubs=[],threadMats=new Map(),threadMat=c=>{if(!threadMats.has(c))threadMats.set(c,new T.MeshBasicMaterial({color:c==='rainbow'?'#ff8ad8':c,side:T.DoubleSide,fog:false,transparent:true,opacity:.95}));return threadMats.get(c)};
+let lootN=0;
+function toss(id,i,dye,pos,vel,len,from){while(loots.length>7)bin(loots.reduce((a,b)=>b.t>a.t?b:a));const m=kiteMesh(i);sc.add(m);const l={id,i,dye,m,k:{i,pos:null,mesh:m,tail:null,size:1},rope:new Thread(28,len),t:0,land:0,rest:0,left:50,ph:id*1.7%6,seen:0,slip:null,mv:vel.clone()};
+ if(KITES[i][6]){l.k.tail=new Ribbon(9,new T.MeshBasicMaterial({color:lin(KITES[i][4]),side:T.DoubleSide,fog:false}));l.k.fresh=true}
+ l.rope.lay(pos,from.x,from.y,from.z);for(const v of l.rope.v)v.copy(vel);l.k.pos=l.rope.p[0];l.rib=new Ribbon(28,threadMat(dye));l.rib.p=l.rope.p;l.dir=wind.a;loots.push(l);lootN=Math.max(lootN,id);return l}
+function bin(l){const i=loots.indexOf(l);if(i<0)return;loots.splice(i,1);sc.remove(l.m);l.rib.gone();l.k.tail?.gone();for(const p of folk)if(p.chase===l){p.chase=null;p.path=null}if(claim===l.id)claim=0}
+/* a loose kite: sinks and sways, but when its thread snags the wind lifts it again */
+function drift(l,dt){l.t+=dt;const r=l.rope,k=l.k;
+ r.trust=!!l.to;/* the host already knows what the kite ran into */
+ if(!l.land)r.step(dt,(p,v,h)=>{windAt(p,wv);const rx=wv.x-v.x,rz=wv.z-v.z,rel=Math.sqrt(rx*rx+rz*rz),sw=Math.sin(l.t*1.9+l.ph)*1.7,f=1-Math.exp(-1.7*h),sink=2+Math.max(0,p.y-32)*.07-Math.min(2.6,.5*Math.pow(rel,1.25))*clamp((50-l.t)/20,0,1)+Math.sin(l.t*1.3+l.ph)*.7;
+   if(r.on[0]){const g=Math.exp(-5*h);v.x*=g;v.z*=g}else{v.x+=(wv.x*.93+Math.cos(wind.a)*sw-v.x)*f;v.z+=(wv.z*.93+Math.sin(wind.a)*sw-v.z)*f}v.y+=(-sink-v.y)*f},null);
+ else{const a=r.p[0],x=a.x,y=a.y,z=a.z;/* on the ground, wind rolls it off ledges to a place people can reach */
+  if(!l.slip)l.slip=nearOpen(x,z);const dx=l.slip[0]-x,dz=l.slip[2]-z,d=Math.hypot(dx,dz),q=Math.min(d,1.6*dt);hold3.set(x+(d?dx/d*q:0),0,z+(d?dz/d*q:0));const t=(d<.6?l.slip[1]:topAt(hold3.x,hold3.z))+.3+(d>.1?Math.abs(Math.sin(l.t*6))*.12:0);hold3.y=y+(t-y)*ease(t>y?14:7,dt);r.step(dt,null,hold3);l.left-=dt;l.rest=d<.3?l.rest+dt:0}
+ /* it has come down when it lies still, or hangs from a ledge by its own thread */
+ if(!l.land&&boss2()){if(r.on[0])l.down=(l.down||0)+dt;l.hang=l.t>14&&r.v[0].lengthSq()<.5?(l.hang||0)+dt:Math.max(0,(l.hang||0)-dt);if(l.down>.5||l.hang>2.5||l.t>62)l.land=1}
+ if(l.to){/* a friend sees the place the host worked out: the kite and three points of the thread, the rest in between */const o=l.to,e=o.c.map((c,i)=>{c.x+=o.vx*dt;c.y+=o.vy*dt;c.z+=o.vz*dt;return[c.x-r.p[i*9].x,c.y-r.p[i*9].y,c.z-r.p[i*9].z]}),d=Math.hypot(...e[0]);l.err=d>2?(l.err||0)+dt:0;const all=l.err>.2||d>12,f=all?1:ease(7,dt);if(all)l.err=0;r.p.forEach((p,i)=>{const a=Math.min(2,Math.floor(i/9)),t=i/9-a,A=e[a],B=e[a+1];p.x+=lerp(A[0],B[0],t)*f;p.y+=lerp(A[1],B[1],t)*f;p.z+=lerp(A[2],B[2],t)*f});l.to.age+=dt;if(l.to.age>.5)l.to=null}
+ l.mv.lerp(r.v[0],ease(4,dt));const s=k.size=lerp(k.size,l.land?.62:.8,ease(.6,dt)),m=l.m;m.position.copy(k.pos);if(l.land)m.rotation.set(-1.25+Math.sin(l.t*3)*.05*(l.rest?1:5),l.ph,Math.sin(l.t*2)*.05);else m.rotation.set(Math.sin(l.t*2.3)*.9-.3,-wind.a+Math.sin(l.t*.9+l.ph)*1.5,Math.sin(l.t*3.1)*.7);m.scale.setScalar(s);
+ const near=touch(hero,l,9);l.rib.m.material=threadMat(near&&!flying?'#ffd21f':l.dye);l.rib.draw(near?.0024:.0014,true);if(k.tail)drawTail(k,s,dt)}
+const hold3=V();
+/* where a person standing at o can take hold of the thread or the kite */
+function touch(o,l,r,up=2.3,dn=.35){let best=null,m=r;const P=l.rope.p,f=(x,y,z,e)=>{if(y<o.y-dn||y>o.y+up)return;const d=Math.hypot(x-o.x,z-o.z)-e;if(d<m){m=d;best={x,y,z,d}}};f(P[0].x,P[0].y,P[0].z,.3);for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];if(Math.min(a.y,b.y)>o.y+up||Math.max(a.y,b.y)<o.y-dn||Math.abs(a.x-o.x)>r+4||Math.abs(a.z-o.z)>r+4)continue;for(let t=0;t<1;t+=.2)f(lerp(a.x,b.x,t),lerp(a.y,b.y,t),lerp(a.z,b.z,t),0)}return best}
+/* the loser's half of the string falls from the hand and is wound in */
+function stub(k,len,dye){if(len<4)return;if(stubs.length>3){stubs.shift().rib.gone()}const r=new Thread(16,Math.min(len,90)),d=wv.copy(k.pos).sub(k.hand).normalize();r.lay(k.hand,d.x,d.y,d.z);const b=new Ribbon(16,threadMat(dye));b.p=r.p;stubs.push({r,rib:b,h:k.hand.clone(),t:0})}
+function wind2(dt){for(let i=stubs.length-1;i>=0;i--){const s=stubs[i];s.t+=dt;if(s.t>.7)s.r.len-=(8+s.r.len*.35)*dt;if(s.r.len<1){s.rib.gone();stubs.splice(i,1);continue}s.r.step(dt,null,s.h);s.rib.draw(.0014,true)}}
+
+/* ---------- who fights whom ----------
+   ME and PAL stand for the two players, everybody else is one of the folk. The host (or a player alone) decides. */
+const ME={get kite(){return mine},get name(){return api.me()},skill:1,with:null,t:6},PAL={get kite(){return pal?.kite},get name(){return pal?.name},skill:1,with:null,t:14},boss2=()=>!duo||boss;
+const codeOf=e=>!e?-1:e===ME?(duo&&!boss?1:0):e===PAL?(boss?1:0):folk.includes(e)?2+folk.indexOf(e):crowd.includes(e)?1000+crowd.indexOf(e):-1,entOf=c=>c===0?(duo&&!boss?PAL:ME):c===1?(duo&&!boss?ME:PAL):c>=1000?crowd[c-1000]:folk[c-2];
+let evs=[],evN=0,evDone=null,claim=0,npc=true,duelT=9,planT=0,later=[],dared=[0,-1],daredSeen=null;
+const say2=(t,s)=>{if(sayT<=0||!say){say=t;sayT=s}};
+const tell3=e=>{evs.push([clock,e]);if(evs.length>8)evs.shift();happen(e)},r2=v=>Math.round(v*100)/100;
+function cut(L,W,u){const k=L.kite,c=Math.cos(k.az),s=Math.sin(k.az);tell3([++evN,0,codeOf(L),W?codeOf(W):-1,lootN+1,k.i,k.dye,r2(k.pos.x),r2(k.pos.y),r2(k.pos.z),r2(c*k.va),r2(k.ve*.6),r2(s*k.va),r2(clamp((1-u)*k.L,9,70)),r2(u)])}
+const grant=(l,E)=>tell3([++evN,1,l.id,codeOf(E),l.land?0:1]);
+function happen(e){if(e[1]===0){const L=entOf(e[2]),W=e[3]<0?null:entOf(e[3]),k=L?.kite,pos=V().set(e[7],e[8],e[9]),from=V(),has=k?.on&&k.pos.distanceTo(pos)<40;if(!L&&e[2]!==-1)return;if(has){pos.copy(k.pos);from.copy(k.hand).sub(pos).normalize();stub(k,k.L*e[14],k.dye)}else from.set(-Math.sin(wind.a)*.7,-.7,Math.cos(wind.a)*.7);
+   toss(e[4],e[5],e[6],pos,V().set(e[10],e[11],e[12]),e[13],from);burst(pos.x,pos.y,pos.z,24);if(!L){if(Math.hypot(pos.x-hero.x,pos.z-hero.z)<60&&!flying)say2('A cut kite is drifting this way. Watch for its thread!',3.5);return}for(const p of folk)if(p.vs===L)p.vs=null;if(L.with)L.with.with=null;L.with=null;if(W)W.with=null;
+   if(L===PAL&&pal)pal.dead=k.no;if(k&&L!==ME)drop(k);if(L!==ME&&L!==PAL){L.dead=k.no;L.wait=8+Math.random()*7;L.vs=null}
+   if(L===ME)lostMine(W);else if(W===ME){big('Bo Kaate!',L.name+'’s kite is cut!',4.2);api.crowd();api.announce(L.name);try{navigator.vibrate?.(180)}catch{}api.credit({cut:1},15);for(const q of folk)q.joy=3.5+Math.random()}
+   else{const d=Math.hypot(pos.x-hero.x,pos.z-hero.z);if(W===PAL||L===PAL){api.crowd();if(pal&&W===PAL)pal.joy=3}say2((W?W.name+' cut '+L.name+'’s kite!':L.name+'’s string snapped!')+(flying?'':d<70?' Run, it is drifting away!':''),3.5);if(W&&W!==PAL)W.joy=3}
+   if(W===ME||W===PAL)kaat[codeOf(W)]++;ME.t=Math.max(ME.t,duo?12:5)}
+ else{const l=loots.find(l=>l.id===e[2]),E=entOf(e[3]);if(!l)return;const air=!l.land,p=l.k.pos.clone();bin(l);if(!E)return;
+  if(E===ME)caught(l,p,air);else if(E===PAL){big(E.name+' caught it!','',2.4);api.tone(300,.2)}
+  else{E.joy=2.5;if(Math.hypot(E.x-hero.x,E.z-hero.z)<45)say2((E.name||'Someone')+' caught the '+KITES[l.i][0]+'!',2.8);if(e[3]>=1000){back(E,l.i);return}if(!boss2())return;E.chase=E.path=null;if(E.kite&&air&&takeUp(E.kite,l.i,l.dye,p,handOf(E,E.kite.hand))){E.kite.no=E.no=(E.no||0)+1;return}back(E,l.i);if(E.kite){E.next=l.i;E.wait=4+Math.random()*3}else E.packT=80}}}
+/* holding the thread of a kite that is still up means flying it from here */
+function takeUp(k,i,dye,pos,hand){const x=pos.x-hand.x,y=pos.y-hand.y,z=pos.z-hand.z,L=Math.hypot(x,y,z),el=Math.asin(y/L),az=Math.atan2(x,-z);if(L<7||L>LMAX||el<.12||(el<.45&&Math.abs(turn(wind.a,az))>1.3))return false;launch(k,i,dye);Object.assign(k,{az:wind.a+clamp(turn(wind.a,az),-1.25,1.25),el:clamp(el,.15,1.26),L:Math.max(L,LMIN),age:3,T:.6});k.pos.set(Math.sin(k.az)*Math.cos(k.el),Math.sin(k.el),-Math.cos(k.az)*Math.cos(k.el)).multiplyScalar(k.L).add(hand);k.off=pos.clone().sub(k.pos);k.pos.copy(pos);return true}
+function pechAll(dt){const A=[ME,...(pal&&apart<2.5?[PAL]:[]),...(npc?flyers:[])].filter(e=>e.kite?.on&&e.kite.age>2.5&&!(e===ME&&over>0)),C=[];
+ for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const a=A[i],b=A[j],was=a.with===b,q=gap(a.kite,b.kite),m=was?.02:.08;if(q.s>m&&q.t>m&&q.d<(was?(b===PAL?4:5):1.2)+Math.min(a.kite.L,b.kite.L)*.008)C.push([q.d-(was?100:0)-(a===ME||a===PAL?20:0),a,b,q])}
+ C.sort((a,b)=>a[0]-b[0]);const before=[ME.with,PAL.with];for(const e of A)e.with=null;ME.with=PAL.with=null;const P=[];for(const[,a,b,q]of C)if(!a.with&&!b.with){a.with=b;b.with=a;P.push([a,b,q])}
+ foe=ME.with;if(foe&&foe!==before[0]){api.tone(520,.1);if(hint<3)hint=3}
+ for(const e of A)if(!e.with)e.kite.hp=Math.min(100,e.kite.hp+4.5*dt);
+ for(const[a,b,q]of P){const x=a.kite,y=b.kite,n=a!==ME&&a!==PAL?.55:1;if(a===ME)meet=q;const da=11*bite(x,q.s)*soak(y,q.t)*dt*a.skill*n,db=11*bite(y,q.t)*soak(x,q.s)*dt*b.skill*n;y.hp-=da;x.hp-=db;if(Math.random()<dt*(a===ME?26:9))burst(q.x,q.y,q.z,2);if(Math.min(x.hp,y.hp)<=0){const bl=y.hp<x.hp||(y.hp===x.hp&&Math.random()<.5);cut(bl?b:a,bl?a:b,bl?q.t:q.s)}}
+ foe=ME.with}
+/* can p bring its string across the string of E from where it stands? */
+const canMeet=(p,E)=>{const k=p.kite,t=E.kite;if(!k.on||k.age<3||!t?.on||t.age<3)return false;aim.lerpVectors(t.hand,t.pos,.72).sub(k.hand);const l=aim.length(),el=Math.asin(aim.y/l);return Math.abs(turn(wind.a,Math.atan2(aim.x,-aim.z)))<1.15&&el>.2&&el<1.15&&l<200&&l>9};
+let strayT=14;
+/* kites cut beyond the edge of the town drift in on the wind, so threads sweep over every roof */
+function stray(o){const w=gust(clock+windOff+4),s=Math.sin(w.a),c=-Math.cos(w.a),q=(Math.random()-.5)*4,len=20+Math.random()*24,D=clamp(24*w.v,12,30),x=clamp(o.x-s*D-c*q,TOWN.x0-6,TOWN.x1+6),z=clamp(o.z-c*D+s*q,TOWN.z0-6,TOWN.z1+6),y=Math.max(o.y,7)+len*.85-5+Math.hypot(x-o.x,z-o.z)/(2.9*w.v)*2.3;tell3([++evN,0,-1,-1,lootN+1,Math.random()*KITES.length|0,Math.random()<.4?api.dyeAny():'#fffdf5',...[x,y,z,s*3,0,c*3,len,0].map(r2)])}
+function rivals(dt){if(!npc)return;if((strayT-=dt)<0){strayT=22+Math.random()*20;if(loots.length<6){const a=[ME,...(pal?[PAL]:[])].map(e=>e===ME?hero:pal).filter(h=>h.y>3);stray(a.length&&Math.random()<.65?a[Math.random()*a.length|0]:roofs[Math.random()*roofs.length|0])}}for(const E of[ME,PAL])if(E.kite?.on&&!E.with&&!flyers.some(p=>p.vs===E)&&(E.t-=dt)<0){E.t=1.5;const ok=flyers.filter(p=>!p.vs&&!p.with&&canMeet(p,E));if(ok.length){const p=ok[Math.random()*ok.length|0];p.vs=E;p.kite.hp=100;E.t=duo?14:6;if(E===ME)warn(p);else dared=[dared[0]+1,codeOf(p)]}}
+ if((duelT-=dt)<0){duelT=3;if(flyers.filter(p=>p.vs&&p.vs!==ME&&p.vs!==PAL).length<2){const a=flyers.filter(p=>p.kite.on&&!p.vs&&!p.with).sort(()=>Math.random()-.5);out:for(const p of a)for(const q of a)if(p!==q&&canMeet(p,q)){p.vs=q;p.vsT=26;break out}}}}
+const warn=p=>{api.tone(330,.2);say=p.name+' is coming to fight your kite!';sayT=3.5};
+
+/* ---------- running after a cut kite, over the roofs ---------- */
+const NB=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+function flood(o,far){const G=new Map(),key=(i,j)=>i*4096+j,i0=Math.round(o.x/.5)+500,j0=Math.round(o.z/.5)+500,Q=[[i0,j0,o.y,0,null]];G.set(key(i0,j0),Q[0]);const no=new Set();for(let n=0;n<Q.length&&n<9000;n++){const c=Q[n];if(c[3]>far)continue;for(let b=0;b<8;b++){const[a,d]=NB[b],i=c[0]+a,j=c[1]+d,k=key(i,j);if(G.has(k)||no.has(k))continue;const y=stand((i-500)*.5,(j-500)*.5,c[2]);if(y===null||y<3){no.add(k);continue}if(b>3&&(!G.has(key(c[0]+a,c[1]))||!G.has(key(c[0],c[1]+d))))continue;const e=[i,j,y,c[3]+(b>3?.71:.5),c];G.set(k,e);Q.push(e)}}
+ G.at=(x,z)=>{const i=Math.round(x/.5)+500,j=Math.round(z/.5)+500;for(let r=0;r<3;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)if(Math.max(Math.abs(a),Math.abs(b))===r){const e=G.get(key(i+a,j+b));if(e)return e}return null};return G}
+function track(e){const a=[];for(;e;e=e[4])a.push([(e[0]-500)*.5,(e[1]-500)*.5,e[2]]);a.reverse();const o=[a[0]],ok=(p,q)=>{const d=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.ceil(d/.22);let y=p[2];for(let i=1;i<=n;i++){y=stand(lerp(p[0],q[0],i/n),lerp(p[1],q[1],i/n),y);if(y===null||y<3)return false}return Math.abs(y-q[2])<.3};for(let i=0;i<a.length-1;){let j=Math.min(a.length-1,i+26);while(j>i+1&&!ok(a[i],a[j]))j-=j-i>6?3:1;o.push(a[j]);i=j}o.shift();return o}
+/* where the thread will be, half a second at a time */
+function forecast(l){const P=l.rope.p,a=P[0];if(l.land){const s=l.slip||[a.x,a.y,a.z];return[{t:0,x:s[0],z:s[2],hi:s[1]+.4,lo:s[1]}]}let low=P[0];for(const p of P)if(p.y<low.y)low=p;const F=[],q=V().copy(a),dy=a.y-low.y,ox=low.x-a.x,oz=low.z-a.z;for(let t=0;t<40;t+=.5){for(const f of[1,.5,0])F.push({t,x:q.x+ox*f,z:q.z+oz*f,hi:q.y,lo:q.y-dy*(f||.2)});windAt(q,wv);q.x+=wv.x*.42;q.z+=wv.z*.42;q.y-=(1.8+Math.max(0,q.y-32)*.07)*.5;if(q.y<topAt(q.x,q.z))break}return F}
+const pace=p=>4+(p.skill||.7)*.7;
+function plan(p,l){const G=flood(p,46);let best=null,m=1e9;for(const f of forecast(l)){const e=G.at(f.x,f.z);if(!e||f.lo>e[2]+2||f.hi<e[2]-.6)continue;const late=e[3]/pace(p)-f.t;if(late<=.2){best=e;m=0;break}if(late<m){m=late;best=e}}
+ if(!best||m>14){p.nope=l.id;p.nopeT=clock+3;if(p.chase===l)p.chase=p.path=null;return}p.chase=l;p.path=track(best);p.again=clock+(m?.9:1.5)}
+function scout(dt){if((planT-=dt)<0){planT=.4;if(npc)for(const l of loots){if(l.t<.7)continue;if(l.land&&l.k.pos.y<3){if(l.rest>4){const h=crowd.find(h=>h.walk&&!h.ride&&!(h.fall>0)&&!(h.pack>=0)&&Math.hypot(h.x-l.k.pos.x,h.z-l.k.pos.z)<2.2);if(h){grant(l,h);break}}continue}
+   let n=folk.filter(p=>p.chase===l).length;for(const p of folk.filter(p=>!p.chase&&idle(p)&&!(p.nope===l.id&&clock<p.nopeT)&&!later.some(q=>q[0]===p)).map(p=>[Math.hypot(p.x-l.k.pos.x,p.z-l.k.pos.z),p]).filter(q=>q[0]<60).sort((a,b)=>a[0]-b[0])){if(n++>=3)break;later.push([p[1],l])}}
+  for(const p of folk)if(p.chase&&clock>p.again&&!later.some(q=>q[0]===p))later.push([p,p.chase]);
+  else if(!p.chase&&!p.path&&p.rest!=='sit'&&!p.kite?.on&&!(p.fall>0)&&Math.hypot(p.x-p.base.x,p.z-p.base.z)>1&&!later.some(q=>q[0]===p))later.push([p,null])}
+ const q=later.shift();if(q){const[p,l]=q;if(l){if(loots.includes(l)&&!p.kite?.on)plan(p,l)}else{const e=flood(p,75).at(p.base.x,p.base.z);if(e)p.path=track(e);else p.base={...p.base,x:p.x,y:p.y,z:p.z}}}
+ for(const p of folk){if(p.packT>0&&(p.packT-=dt)<=0)back(p,-1);if(p.kite?.on||p.fall>0||p.rest==='sit'){p.v=0;p.hold=0;continue}
+  let to=null;if(npc&&!(p.pack>=0))for(const l of loots){if(l.t<.8)continue;const q=touch(p,l,p.chase===l?5:1);if(!q)continue;if(q.d<1.1){if((p.hold=(p.hold||0)+dt)>.3){p.hold=0;grant(l,p);to=null;break}}else to=q}
+  if(p.kite?.on)continue;let v=0;const go=p.chase?pace(p):1.5,n=to&&stand(lerp(p.x,to.x,.3),lerp(p.z,to.z,.3),p.y)!==null?to:p.path?.[0]&&{x:p.path[0][0],z:p.path[0][1]};
+  if(n){const dx=n.x-p.x,dz=n.z-p.z,d=Math.hypot(dx,dz),s=Math.min(d,go*dt);if(n!==to&&d<Math.max(.12,s*1.05)){p.path.shift();if(!p.path.length)p.path=null}if(d>.01){const x=p.x+dx/d*s,z=p.z+dz/d*s,y=stand(x,z,p.y);if(y!==null){p.x=x;p.z=z;p.y=y;v=go;p.ry+=turn(p.ry,Math.atan2(dx,dz))*ease(9,dt)}else if(n!==to){p.again=0;if(!p.chase)p.path=null}}}
+  p.v=(p.v||0)+(v-(p.v||0))*ease(10,dt)}}
+const idle=p=>p.rest!=='sit'&&!p.kite?.on&&!(p.fall>0)&&!(p.pack>=0)&&p!==undefined;
+/* what the host sends about the neighbours and the loose kites, a few in every message */
+const kitePack=(k,no)=>[k.i,k.dye,...[k.az,k.el,k.L,k.va,k.ve].map(short),k.p?1:0,k.s?1:0,r2(k.age),no];let turnA=0,turnB=0;
+function worldPack(m){const out=[],near2=PAL.with&&folk.includes(PAL.with)?PAL.with:folk.find(p=>p.vs===PAL);for(let n=near2&&sendSeq%2?-1:0;n<folk.length&&out.length<3;n++){const i=n<0?folk.indexOf(near2):turnA++%folk.length,p=folk[i];if(!p.kite&&p.v<.05&&!(p.pack>=0)&&!p.moved)continue;p.moved=p.kite||p.v>=.05||p.pack>=0||Math.hypot(p.x-p.base.x,p.z-p.base.z)>1.2;out.push([i,r2(p.x),r2(p.y),r2(p.z),r2(p.v||0),r2(p.ry%6.2832),p.pack??-1,p.kite?.on?kitePack(p.kite,p.no||0):0,p.with?codeOf(p.with):-1,Math.round(p.kite?.hp??100)])}m.y=out;
+ if(loots.length){const l=loots[turnB++%loots.length],a=l.k.pos,v=l.mv;m.f=[l.id,l.i,l.dye,...[a.x,a.y,a.z,v.x,v.y,v.z,l.rope.len].map(r2),l.land,Math.round(l.left),[9,18,27].flatMap(i=>{const p=l.rope.p[i];return[p.x,p.y,p.z]}).map(r2)]}}
+const inkOf=d=>typeof d==='string'&&/^(#[0-9a-f]{3,8}|rainbow)$/i.test(d)?d:'#fffdf5';
+/* follow a kite that is flown on the other device */
+function mirror(o,a){const k=o.kite;if(!k)return;if(Array.isArray(a)){if(a[10]===o.dead)return;if(!k.on||k.no!==a[10]){launch(k,int(a[0],KITES.length),inkOf(a[1]));k.no=a[10];k.az=num(a[2],-7,7);k.el=num(a[3],.1,1.4,.5);k.L=num(a[4],3,LMAX,11)}
+  k.to={az:num(a[2],-7,7),el:num(a[3],.1,1.4,.5),L:num(a[4],3,LMAX,11),va:num(a[5],-60,60),ve:num(a[6],-60,60),t:0};k.p=a[7]?1:0;k.s=a[8]?1:0;k.age=num(a[9],0,1e6)}else if(k.on)drop(k)}
+function glide(o,k,dt){const q=k.to;if(!q)return;q.t=Math.min(.45,q.t+dt);const f=ease(13,dt);k.age+=dt;k.az+=turn(k.az,q.az+q.va/q.L*q.t)*f;k.el+=(clamp(q.el+q.ve/q.L*q.t,.1,1.35)-k.el)*f;k.L+=(q.L-k.L)*f;k.va=q.va;k.ve=q.ve;k.speed=Math.hypot(q.va,q.ve);k.T+=(clamp(.42+(k.p?.38:k.s?-.34:0),0,1)-k.T)*ease(7,dt);handOf(o,k.hand);k.pos.set(Math.sin(k.az)*Math.cos(k.el),Math.sin(k.el),-Math.cos(k.az)*Math.cos(k.el)).multiplyScalar(k.L).add(k.hand);show(k,dt)}
+function worldHear(o){const h=o.h;if(h&&Array.isArray(h.hp)&&Array.isArray(h.c)&&Array.isArray(h.e)){const t=num(h.t,0,1e7),n=int(h.n,1e9);if(evDone===null){windOff=t-clock;evDone=n}else windOff+=(t-clock-windOff)*.05;
+   for(const e of h.e)if(Array.isArray(e)&&Number.isInteger(e[0])&&e[0]>evDone){evDone=e[0];if(e[1]===0)happen([e[0],0,int(e[2],999,-1),e[3]===-1?-1:int(e[3],999),int(e[4],1e9),int(e[5],KITES.length),inkOf(e[6]),num(e[7],-500,500),num(e[8],0,500,20),num(e[9],-500,500),num(e[10],-60,60),num(e[11],-60,60),num(e[12],-60,60),num(e[13],5,80,20),num(e[14],0,1,.5)]);else happen([e[0],1,int(e[2],1e9),int(e[3],2000),0])}
+   evDone=Math.max(evDone,n);kaat=[int(h.c[0],1e4),int(h.c[1],1e4)];if(mine.on&&!over&&h.z===launches){/* the news of my own cut was lost on the way */lostMine(null)}
+   const f=mine.on?entOf(int(h.f,2000,-1)):null,F=f&&f!==ME&&f.kite?.on?f:null;if(F&&foe!==F){api.tone(520,.1);if(hint<3)hint=3}foe=ME.with=F;mine.hp=num(h.hp[1],0,100,100);if(pal)pal.kite.hp=num(h.hp[0],0,100,100);
+   if(Array.isArray(h.d)){if(daredSeen!==null&&h.d[0]!==daredSeen){const p=entOf(int(h.d[1],999,-1));if(p?.name)warn(p)}daredSeen=h.d[0]}}
+ if(Array.isArray(o.y))for(const a of o.y){const p=Array.isArray(a)&&folk[int(a[0],folk.length,-1)];if(!p)continue;p.to={x:num(a[1],-90,90,p.x),y:num(a[2],0,30,p.y),z:num(a[3],-90,90,p.z),v:num(a[4],0,8),ry:num(a[5],-7,7)};back(p,int(a[6],KITES.length,-1));mirror(p,a[7]);p.with=entOf(int(a[8],2000,-1))||null;if(p.kite)p.kite.hp=num(a[9],0,100,100)}
+ const a=o.f;if(Array.isArray(a)){const id=int(a[0],1e9,-1);let l=loots.find(l=>l.id===id);if(!l&&id>lootN&&evDone!==null)l=toss(id,int(a[1],KITES.length),inkOf(a[2]),V().set(num(a[3],-500,500),num(a[4],0,500),num(a[5],-500,500)),V(),num(a[9],5,80,20),V().set(-Math.sin(wind.a)*.5,-.8,Math.cos(wind.a)*.5));if(l){l.seen=clock;{const q=Array.isArray(a[12])?a[12]:[],c=[V().set(num(a[3],-500,500),num(a[4],0,500),num(a[5],-500,500))];for(let i=0;i<3;i++)c.push(V().set(num(q[i*3],-500,500,c[0].x),num(q[i*3+1],0,500,Math.max(0,c[0].y-9*(i+1))),num(q[i*3+2],-500,500,c[0].z)));l.to={c,vx:a[10]?0:num(a[6],-30,30),vy:a[10]?0:num(a[7],-30,30),vz:a[10]?0:num(a[8],-30,30),age:0};/* the message was on its way for about an eighth of a second */for(const p of c){p.x+=l.to.vx*.13;p.y+=l.to.vy*.13;p.z+=l.to.vz*.13}}if(a[10])l.land=1;l.left=num(a[11],-5,99,60)}}}
+function folkGlide(dt){for(const p of folk){if(p.to){const t=p.to,e=ease(9,dt),ox=p.x,oz=p.z;if(Math.hypot(t.x-p.x,t.z-p.z)>8){p.x=t.x;p.z=t.z}p.x+=(t.x-p.x)*e;p.y+=(t.y-p.y)*e;p.z+=(t.z-p.z)*e;p.v=t.v;if(!p.kite?.on)p.ry+=turn(p.ry,t.ry)*e;if(t.v>.1){t.x+=Math.sin(t.ry)*t.v*dt;t.z+=Math.cos(t.ry)*t.v*dt}}
+  if(p.kite?.on){glide(p,p.kite,dt);const w=p.with;if(w?.kite?.on&&w!==ME&&w!==PAL&&folk.indexOf(p)<folk.indexOf(w)&&Math.random()<dt*9){const b=gap(p.kite,w.kite);burst(b.x,b.y,b.z,2)}}}}
+
 function tick(dt){clock+=dt;blow();const i=input();
  /* player */
  cool=Math.max(0,cool-dt);if(downT>0)downT-=dt;dum=Math.min(100,dum+dt*2.5);shake=Math.max(0,shake-dt);
@@ -505,24 +616,21 @@ function tick(dt){clock+=dt;blow();const i=input();
  hero.root.position.set(hero.x,air?hero.y:lerp(hero.root.position.y,hero.y,ease(16,dt)),hero.z);hero.root.rotation.set(0,hero.ry,riding?-riding.lean:0);hero.pull=mine.p;hero.slack=mine.s;hero.el=mine.el;
  if(dressing){faceT+=dt;hero.ry+=turn(hero.ry,Math.atan2(face[0],face[1])+Math.sin(faceT*.7)*.9)*ease(8,dt)}
  back(hero,!flying&&haath!==null?haath:-1);animate(hero,dt,{v:hero.v,t:clock,act:hero.act,pull:mine.p,slack:mine.s,el:mine.el,air,down:downT>.45,lean,look:hero.v<.3&&!dressing?clamp(turn(hero.ry,yaw+Math.PI),-.8,.8):0,lift:riding?.33:0,back:riding?-.38:0});if(hero.reel.visible)hero.reel.rotation.x+=dt*(mine.s?22:mine.p?-18:0);
- for(const p of folk){p.joy=Math.max(0,(p.joy||0)-dt);const k=p.kite,d2=(p.x-cam.position.x)**2+(p.z-cam.position.z)**2;if(p.fall>0)p.fall-=dt;let act=p.joy>0&&!(k&&k.on)?'cheer':p.rest||'';if(k&&k.on){act='kite';p.ry+=turn(p.ry,Math.PI-k.az)*ease(3,dt);p.root.rotation.y=p.ry}p.t=(p.t||0)+dt;p.root.visible=!(hero.y<3&&d2>160)&&d2<4500;if(p.body){p.body.mesh.castShadow=d2<(lite?150:900);p.body.mesh.geometry=d2>(lite?40:80)?p.body.M.far:p.body.M.g}if((p.root.visible||k&&k.on&&!p.body)&&(d2<1200||(p.skip=!p.skip)))animate(p,d2<1200?dt:dt*2,{v:0,t:clock+p.ph*9,act,down:p.fall>.5,lift:act==='sit'&&p.roof===undefined?.0:0,pull:k?.p,slack:k?.s,el:k?.el||.5})}
+ for(const p of folk){p.joy=Math.max(0,(p.joy||0)-dt);const k=p.kite,d2=(p.x-cam.position.x)**2+(p.z-cam.position.z)**2;if(p.fall>0)p.fall-=dt;if(p.v||p.to||p.path){p.root.position.set(p.x,lerp(p.root.position.y,p.y,ease(14,dt)),p.z);p.root.rotation.y=p.ry}let act=p.v>.2?'':p.joy>0&&!(k&&k.on)?'cheer':p.rest||'';if(k&&k.on){act='kite';p.ry+=turn(p.ry,Math.PI-k.az)*ease(3,dt);p.root.rotation.y=p.ry}p.t=(p.t||0)+dt;p.root.visible=!(hero.y<3&&d2>160)&&d2<4500;if(p.body){p.body.mesh.castShadow=d2<(lite?150:900);p.body.mesh.geometry=d2>(lite?40:80)?p.body.M.far:p.body.M.g}if((p.root.visible||k&&k.on&&!p.body)&&(d2<1200||(p.skip=!p.skip)))animate(p,d2<1200?dt:dt*2,{v:p.v||0,t:clock+p.ph*9,act,down:p.fall>.5,lift:act==='sit'&&p.roof===undefined?.0:0,pull:k?.p,slack:k?.s,el:k?.el||.5})}
  street(dt);
  /* kites */
- for(const p of flyers){mindOf(p,dt);const k=p.kite;if(k.on){handOf(p,k.hand);fly(k,dt);show(k,dt)}}
- if(mine.on){if(!mine.fall){handOf(hero,mine.hand);fly(mine,dt);show(mine,dt)}}
+ if(boss2()){for(const p of flyers){mindOf(p,dt);const k=p.kite;if(k.on){handOf(p,k.hand);fly(k,dt);show(k,dt)}}rivals(dt);scout(dt)}else folkGlide(dt);
+ if(mine.on){handOf(hero,mine.hand);fly(mine,dt);show(mine,dt)}
  if(over>0&&(over-=dt)<=0){drop(mine);if(flying)setFly(!limp);limp=false}
  /* pech */
- if(duo){apart+=dt;if(pal){palMove(dt);if(apart>2.5)foe=null;else if(boss)judge(dt);else if(foe)meet=gap(mine,pal.kite);if(foe&&Math.random()<dt*26){const b=gap(mine,pal.kite);burst(b.x,b.y,b.z,2)}}if((sendT+=dt)>.033){sendT=0;duo.send(parcel())}}
- else if(mine.on&&!mine.fall&&mine.age>2.5){let best=null,b=null;for(const p of flyers)if(p.kite.on&&p.kite.age>2.5){const q=gap(mine,p.kite),h=foe===p,m=h?.02:.08;if(q.s>m&&q.t>m&&q.d<(h?5:1.2)+Math.min(mine.L,p.kite.L)*.008&&(!best||q.d<b.d)){best=p;b=q}}
-  if(best!==foe){foe=best;if(foe){api.tone(520,.1);if(hint<3)hint=3}}
-  if(foe){const k=foe.kite,m=mine;meet=b;k.hp-=11*bite(m,b.s)*soak(k,b.t)*dt;m.hp-=11*bite(k,b.t)*soak(m,b.s)*dt*foe.skill;if(Math.random()<dt*26)burst(b.x,b.y,b.z,2);if(k.hp<=0)cutDown(foe,true);else if(m.hp<=0)lostMine()}
-  else{mine.hp=Math.min(100,mine.hp+5*dt);dareIn-=dt;if(!dare&&dareIn<0){dareIn=1.5;const ok=flyers.filter(p=>{if(!p.kite.on||p.kite.age<3)return false;aim.lerpVectors(mine.hand,mine.pos,.72).sub(p.kite.hand);const el=Math.asin(aim.y/aim.length());return Math.abs(turn(wind.a,Math.atan2(aim.x,-aim.z)))<1.15&&el>.2&&el<1.15&&aim.length()<200});if(ok.length){dare=ok[Math.random()*ok.length|0];dare.kite.hp=100;api.tone(330,.2);say=dare.name+' is coming to fight your kite!';sayT=3.5}}}
-  for(const p of flyers)if(p!==foe)p.kite.hp=Math.min(100,p.kite.hp+4*dt)}
+ if(duo){apart+=dt;if(pal){palMove(dt);if(apart>2.5&&!boss)foe=ME.with=null}}
+ if(boss2())pechAll(dt);else if(foe?.kite?.on&&mine.on){meet=gap(mine,foe.kite);if(Math.random()<dt*26)burst(meet.x,meet.y,meet.z,2)}else foe=null;
+ if(duo&&(sendT+=dt)>.033){sendT=0;duo.send(parcel())}
  api.scrape(!!foe,mine.p);
- /* a cut kite coming down, and catching it */
- if(loot){const l=loot;l.t+=dt;const u=Math.min(1,l.t/l.dur),k=l.k,e=Math.max(0,1-l.t/1.5);if(u<1){const a=(1-u)*(1-u),b=2*u*(1-u),c=u*u,w=Math.min(1,(1-u)*4);k.pos.set(l.from.x*a+l.cx*b+l.x*c+Math.sin(l.t*1.1)*2.6*w*Math.min(1,l.t),lerp(l.from.y,l.y+.4,u)+Math.sin(l.t*1.7)*1.3*w*Math.min(1,l.t),l.from.z*a+l.cz*b+l.z*c+Math.cos(l.t*.9)*2.2*w*Math.min(1,l.t)).addScaledVector(l.off,e);show(k,dt)}else{k.pos.set(l.x,l.y+.45+Math.sin(clock*3)*.06,l.z);k.size=.62;k.line.m.visible=false;k.mesh.position.copy(k.pos);k.mesh.rotation.set(-.9,clock*.8,0);k.mesh.scale.setScalar(.5);if(k.tail){k.tail.gone();k.tail=null}l.left-=dt}
-  /* its string hangs nine metres below, so it can be caught before it lands */
-  ring.visible=u>.4;ring.material.opacity=(.55+.25*Math.sin(clock*4))*clamp((u-.4)*4,0,1);const near=(o,up)=>!up&&(u>=1?Math.hypot(o.x-l.x,o.z-l.z)<1.3&&Math.abs(o.y-l.y)<1.2:Math.hypot(o.x-k.pos.x,o.z-k.pos.z)<1.9&&k.pos.y-o.y<10.2&&k.pos.y>o.y-.5);if(duo){if(boss&&pal){const by=near(hero,flying)?0:near(pal,pal.kite.on)?1:-1;if(by>=0){got=[got[0]+1,by];took(!by)}}}else if(near(hero,flying))caught();if(loot&&l.left<0)lootOver()}
+ /* cut kites and their threads, and catching them */
+ wind2(dt);let nl=null,nd=60;for(const l of loots.slice()){drift(l,dt);if(l.left<0||(!boss2()&&clock-Math.max(l.seen,l.born??=clock)>5)){bin(l);continue}const d=Math.hypot(l.k.pos.x-hero.x,l.k.pos.z-hero.z);if(d<nd){nd=d;nl=l}
+  if(!flying&&!busy()&&over<=0&&l.t>.6&&touch(hero,l,1.35)){if(boss2()){grant(l,ME);if(nl===l)nl=null}else if(claim!==l.id){claim=l.id}}else if(claim===l.id)claim=0}
+ loot=nl;ring.visible=!!nl&&!!nl.land;if(ring.visible){ring.position.set(nl.k.pos.x,nl.k.pos.y+3.2,nl.k.pos.z);ring.material.opacity=.55+.25*Math.sin(clock*4)}
  for(const f of flock){f.m.position.set(Math.sin(f.a+Math.sin(clock*.06+f.p)*.12)*f.r,f.h+Math.sin(clock*.5+f.p)*2.5,-Math.cos(f.a)*f.r);f.m.rotation.set(-.3,-f.a,Math.sin(clock*.9+f.p)*.35);f.m.scale.setScalar(1.7)}
  for(let j=0;j<sparkN;j++){const s=sparkV[j];if(s[3]>0){s[3]-=dt;s[1]-=12*dt;for(let c=0;c<3;c++)sparkP[j*3+c]+=s[c]*dt;if(s[3]<=0)sparkP[j*3+1]=-999}}sparkG.attributes.position.needsUpdate=true;
  nearby(dt);lookAfter(dt);shades(dt);tell(dt)}
@@ -539,11 +647,11 @@ function lookAfter(dt){const tall=cam.aspect<1,hy=hero.root.position.y;
 const HINTS=[()=>fine?'Walk with WASD or arrow keys, run with Shift. Hold the mouse and drag to look around.':'Drag on the left side to walk, all the way to run. Drag on the right side to look around.',()=>'Now tap "Fly kite".',()=>flying?(fine?'Steer the kite with the arrow keys. ':'Drag to steer the kite. ')+'Cross your string with a neighbour’s string to start a fight.':'',()=>flying&&foe&&meet?pechSay():'',()=>'' ,()=>''];
 const pechSay=()=>{const u=meet.s,d=Math.round(u*mine.L);return'Strings cross '+d+' m out. '+(u<.45?'Near your hand: Pull cuts more.':u>.68?'Near your kite: Release cuts more.':'In the middle: use both Pull and Release.')};
 function tell(dt){if(hint===0&&walked>5)hint=1;if(hint<2&&flying)hint=2;if(foe&&meet&&flying&&!say){hint=Math.max(hint,3)}if(!tip&&walked>14&&hero.y>3&&!flying&&sayT<0&&!loot){tip=1;say='The rooftop room has a door. It leads down to the market.';sayT=7}if((sayT-=dt)<0)say='';if((bigT-=dt)<=0)txt($('#r3b'),'');
- let t=say||(HINTS[hint]||(()=>''))();if(foe&&meet&&flying)t=pechSay();else if(loot&&!say){const lk=loot.t<loot.dur?loot.k.pos:loot,d=Math.round(Math.hypot(lk.x-hero.x,lk.z-hero.z)),a=turn(yaw,Math.atan2(-(lk.x-hero.x),-(lk.z-hero.z))),w=Math.abs(a)<.5?'saamne':Math.abs(a)>2.4?'peeche':a>0?'to the left':'to the right';const up=loot.t<loot.dur;t=flying?'A cut kite is drifting away! Bring your kite in and run after it.':up?'A cut kite is in the air, run! '+w+' '+d+' m, height '+Math.max(1,Math.round(lk.y-hero.y))+' m':'Grab the cut kite! '+w+' '+d+' m, '+Math.ceil(loot.left)+' seconds left';if(!flying&&!up&&loot.y<3!==hero.y<3)t='The cut kite '+(loot.y<3?'fell to the street! Take the rooftop door down, ':'is up on a roof! Go up through any door, ')+d+' m away'}
+ let t=say||(HINTS[hint]||(()=>''))();if(foe&&meet&&flying)t=pechSay();else if(loot&&!say){const g=touch(hero,loot,14),lk=g||loot.k.pos,d=Math.round(Math.hypot(lk.x-hero.x,lk.z-hero.z)),a=turn(yaw,Math.atan2(-(lk.x-hero.x),-(lk.z-hero.z))),w=Math.abs(a)<.5?'ahead':Math.abs(a)>2.4?'behind you':a>0?'to the left':'to the right',up=!loot.land,h=Math.round(loot.k.pos.y-hero.y);if(!flying)t=g&&up?'Its thread is within reach! Grab it, '+d+' m '+w:up?'A cut kite is in the air! '+d+' m '+w+', '+Math.max(1,h)+' m up':'Grab the cut kite! '+d+' m '+w;if(!flying&&!up&&loot.k.pos.y<3!==hero.y<3)t='The cut kite '+(loot.k.pos.y<3?'fell to the street! Take the rooftop door down, ':'is up on a roof! Go up through any door, ')+d+' m away'}
  if(duo){const q=$('#r3q');q.hidden=false;if(!pal)t='Waiting for your friend...';else{const d=Math.hypot(pal.x-hero.x,pal.z-hero.z),a=turn(flying?-mine.az:yaw,Math.atan2(-(pal.x-hero.x),-(pal.z-hero.z)));txt(q,'Cuts: you '+kaat[boss?0:1]+', '+pal.name+' '+kaat[boss?1:0]+(d>4?' | '+(Math.abs(a)<.5?'\u2191':Math.abs(a)>2.6?'\u2193':a>0?'\u2190':'\u2192')+' '+Math.round(d)+' m':''));
-   if(apart>2.5)t=pal.name+' is reconnecting...';else if(!say&&!loot&&hint>1&&!foe&&flying)t=!pal.kite.on?pal.name+' has no kite up yet.':mine.age>4?'Cross your string with '+pal.name+'’s string.':''}}
+   if(apart>2.5)t=pal.name+' is reconnecting...';else if(!say&&!loot&&hint>1&&!foe&&flying)t=!pal.kite.on?pal.name+' has no kite up yet.':mine.age>4?'Cross your string with '+pal.name+' or any neighbour.':''}}
  if(dressing)t='';txt($('#r3h'),t);
- const w=turn(flying?mine.az:-yaw,wind.a);txt($('#r3w'),'Wind '+(Math.abs(w)<.5?'\u2191':Math.abs(w)>2.6?'\u2193':w>0?'\u2192':'\u2190')+' '+Math.round(wind.v*14)+' km/h'+(mine.on&&!mine.fall?', string '+label(mine.L)+' m':riding?', '+Math.round(Math.abs(riding.v)*3.6)+' km/h speed':dum<95?', strength '+Math.round(dum)+'%':''));
+ const w=turn(flying?mine.az:-yaw,wind.a);txt($('#r3w'),'Wind '+(Math.abs(w)<.5?'\u2191':Math.abs(w)>2.6?'\u2193':w>0?'\u2192':'\u2190')+' '+Math.round(wind.v*14)+' km/h'+(mine.on?', string '+label(mine.L)+' m':riding?', '+Math.round(Math.abs(riding.v)*3.6)+' km/h speed':dum<95?', strength '+Math.round(dum)+'%':''));
  const f=$('#r3f');f.hidden=!foe;if(foe){txt(f.children[1].children[0],foe.name);const b=f.querySelectorAll('i');b[0].style.width=mine.hp+'%';b[1].style.width=foe.kite.hp+'%';b[0].style.background=mine.hp<30?'#ff5a4f':''}}
 /* drop resolution when the device cannot keep up, never the frame rate */
 let ratio=Math.min(devicePixelRatio||1,phone?1.6:1.5),slow=0,lite=false;
@@ -559,5 +667,5 @@ document.head.append(css);document.body.append(cv,ui);document.body.classList.ad
 if(duo){ui.classList.add('r3duo');if(!boss){const q=[[1.6,0],[-1.6,0],[0,1.6],[0,-1.6],[1.2,1.2],[-1.2,-1.2],[2.2,0],[-2.2,0]].find(q=>free(home.x+q[0],home.z+q[1],home.y));if(q){hero.x+=q[0];hero.z+=q[1];first=true}}}
 mine.pos.set(0,0,0);api.meUi();then=performance.now();raf=requestAnimationFrame(loop);
 /* for the automatic checks */
-window.ROOF={sail:()=>loot?loot.dur:0,lite:()=>lite,bikes,jump,punch,getOn,getOff,landing,under,clear,TOWN,MX,MZ,LMAX,bite,statics,sc,sun,M,riding:()=>riding,haath:()=>haath,setHaath:i=>{haath=i;kiteBtn()},body:()=>({air,downT,dum,vy,cool}),struck,meet:()=>meet,pack:()=>pal?.pack,acts,crowd,todo,LX,LZ,along,stalls,arrive,here:()=>here,josh:()=>josh,heard,lonely,again:()=>{palSeq=-1},pal:()=>pal,parcel,wind,boss,duo:()=>({kaat,apart,ev,got,look,name:pal?.name,palKite:pal?.kite.on,palHp:pal?.kite.hp}),dared:()=>dare&&{L:dare.kite.L,az:dare.kite.az,goal:dare.goal,el:dare.kite.el,g:gap(mine,dare.kite)},tick,free,step,floorAt,roofs,floors,solids,flyers,hero:()=>hero,mine:()=>mine,setFly,light,cutDown,gap,close,R,cam,keys,set:o=>{if('yaw'in o)yaw=o.yaw;if('pitch'in o)pitch=o.pitch},state:()=>({flying,foe:foe?.name,dare:dare?.name,hp:[mine.hp,foe?.kite.hp],loot:loot&&[loot.x,loot.y,loot.z,loot.t],hint,ratio,calls:R.info.render.calls,tris:R.info.render.triangles})};
+window.ROOF={loots,stubs,folk,topAt,touch,takeUp,flood,track,stand,cut,grant,stray:o=>stray(o||hero),ME,PAL,npc:v=>{npc=v;if(!v)for(const p of folk)p.vs=p.with=p.chase=p.path=null},sail:()=>loot?loot.t:0,lite:()=>lite,bikes,jump,punch,getOn,getOff,landing,under,clear,TOWN,MX,MZ,LMAX,bite,statics,sc,sun,M,riding:()=>riding,haath:()=>haath,setHaath:i=>{haath=i;kiteBtn()},body:()=>({air,downT,dum,vy,cool}),struck,meet:()=>meet,pack:()=>pal?.pack,acts,crowd,todo,LX,LZ,along,stalls,arrive,here:()=>here,josh:()=>josh,heard,lonely,again:()=>{palSeq=-1},pal:()=>pal,parcel,wind,boss,duo:()=>({kaat,apart,ev:[evN],look,name:pal?.name,palKite:pal?.kite.on,palHp:pal?.kite.hp}),tick,free,step,floorAt,roofs,floors,solids,flyers,hero:()=>hero,mine:()=>mine,setFly,light,cutDown,gap,close,R,cam,keys,set:o=>{if('yaw'in o)yaw=o.yaw;if('pitch'in o)pitch=o.pitch},state:()=>({flying,foe:foe?.name,dare:folk.find(p=>p.vs===ME)?.name,hp:[mine.hp,foe?.kite.hp],loot:loot&&[loot.k.pos.x,loot.k.pos.y,loot.k.pos.z,loot.t],hint,ratio,calls:R.info.render.calls,tris:R.info.render.triangles})};
 return window.ROOF};

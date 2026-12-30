@@ -93,6 +93,8 @@
 
 **English aur sab modes me update. (HO GAYA, 31 December 2026)** Game ka saara text English me. 2D game ki tasveerein ab 3D shehar ke andar se (`tools/photo.js`), 2D me bhi pech ki jagah asar karti hai aur kati patang chhoo kar pakdi ja sakti hai. Dost ke saath pehla button ab 3D room hai.
 
+**NPC ki ladai, loot aur asli dor. (HO GAYA, 31 December 2026)** NPC aapas me ladte hain, kaat-te hain aur chhaton par daud kar loot-te hain. Kati patang ki dor 28 hisson wali hai (wazan, hawa, chhat, deewar, atakna). Guzarti dor pakdo to patang wahin se udti hai. Dost ke saath host sab tay karta hai (message `r:6`). Naye test: `DORTEST()`, aur `DUOTEST()` me NPC wale hisse.
+
 **Phase 7: Speed aur tyohaar.** Graphics settings, LOD, Makar Sankranti event.
 
 ## 5. Suraksha ke niyam
