@@ -111,7 +111,7 @@ body:has(#end:not([hidden])) #toast{top:calc(6px + env(safe-area-inset-top,0px))
  <label for="name">Your name<input id="name" maxlength="14" autocomplete="off" placeholder="Type your name"></label>
  <button id="pick"><canvas id="pickC" width="108" height="140"></canvas><span><b id="pickN"></b>Change kite (50 kites)</span></button>
  <button class="main" id="bOnline">Play with a friend</button>
- <button id="bRoof">Explore the 3D city<small>Walk, run, ride, fly kites, catch cut kites</small></button>
+ <button id="bRoof">Explore Ambabari in 3D<small>The real houses and roads of Ambabari, Jaipur</small></button>
  <div class="row"><button id="bLocal">2 players, one device</button><button id="bBot">Practice vs computer</button></div>
  <button class="soft" id="bLearn">Learn the controls</button>
  <div class="row"><button class="soft" data-v="check">Test the sound</button><button class="soft" data-v="swap"></button></div>
@@ -129,7 +129,7 @@ body:has(#end:not([hidden])) #toast{top:calc(6px + env(safe-area-inset-top,0px))
   <li>Cut a kite and it drifts down slowly. Touch it with your own kite to catch it, then you fly it for the rest of the match.</li>
   <li>Grab a reel to repair your string, or lightning for double cutting power for 5 seconds.</li>
   <li>Coins: 15 for a round, 50 for winning a match, 10 for losing. Missions and medals give more. Spend them on kites and string colours.</li>
-  <li>3D city: walk the rooftops, fight the neighbours' kites and earn 15 coins per cut. To play with a friend, tap "Play with a friend", then "New 3D room", and send the code.</li>
+  <li>3D city: this is the part of Ambabari, Jaipur, between Ambadi Park and Ambabari Circle. Houses, roads and 12 place names come from open map data (OpenStreetMap, Overture Maps, Google Open Buildings); colours and small shops are made up. Walk the rooftops, fight the neighbours' kites and earn 15 coins per cut. To play with a friend, tap "Play with a friend", then "New 3D room", and send the code.</li>
   <li>3D string goes up to 320 m, but very long string is weaker.</li>
   <li>In 3D a cut kite drifts away on the wind. Run after it, grab its hanging string or pick it up when it lands, then fly that same kite. Catch the thread while the kite is still up and you fly it from there.</li>
   <li>In 3D the neighbours fight each other too, alone or with a friend in the room. You can cut them and loot their kites, and they run after cut kites as well, so be quick.</li>
@@ -171,7 +171,7 @@ body:has(#end:not([hidden])) #toast{top:calc(6px + env(safe-area-inset-top,0px))
 
 <script>
 {
-const BUILD=16;/* raise on every release: open pages then refresh themselves */
+const BUILD=17;/* raise on every release: open pages then refresh themselves */
 const $=id=>document.getElementById(id), cv=$('cv'), g=cv.getContext('2d');
 const W=1100,H=1150,AX=[260,840],AY=1062,SP=[[290,520],[810,520]],LMIN=30,LMAX=400,WINS=3,TIME=60;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -717,7 +717,7 @@ const chhat={KITES,FREE,tex,noise,clamp,store,wake,tone,crowd:()=>crowd(),announ
  ac:()=>ac,thud(v){if(!ac||muted)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(48,t+.07);g.gain.setValueAtTime(v*3,t);g.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.11)},
  scrape(on,pull){if(!ac||!scr)return;scr.gain.setTargetAtTime(on&&!muted?.05+.05*(pull||0):0,ac.currentTime,.04);if(air[0])air[0].gain.setTargetAtTime(roof&&!muted?.05:0,ac.currentTime,.4)},
  closed(){roof=false;then=performance.now();chhat.scrape(false,0);leave()}};
-const roofFiles=async(tick)=>{if(!self.THREE)await script('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');if(!self.CHHAT)await script('chhat.js?v='+BUILD).catch(()=>script('chhat.js'));if(!self.LOG)await script('log.js?v='+BUILD).catch(()=>script('log.js'));let m=0;try{const q=JSON.parse(store.get('bk-3d'))||{};m=q.man??[0,3,5,8][q.dress]??0}catch{}await KITLOAD(THREE,['m0','m4','m3','m1','m2','m5','m7','m6','f0','f3','f1','f2'][m]||'m0',BUILD,tick)};
+const roofFiles=async(tick)=>{if(!self.THREE)await script('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');if(!self.AMBABARI)await script('jagah.js?v='+BUILD).catch(()=>script('jagah.js'));if(!self.CHHAT)await script('chhat.js?v='+BUILD).catch(()=>script('chhat.js'));if(!self.LOG)await script('log.js?v='+BUILD).catch(()=>script('log.js'));let m=0;try{const q=JSON.parse(store.get('bk-3d'))||{};m=q.man??[0,3,5,8][q.dress]??0}catch{}await KITLOAD(THREE,['m0','m4','m3','m1','m2','m5','m7','m6','f0','f3','f1','f2'][m]||'m0',BUILD,tick)};
 const noRoof=e=>{console.error(e);roof=false;for(const q of['c3','r3'])$(q)?.remove();document.body.classList.remove('in3d')};
 $('bRoof').onclick=async()=>{const b=$('bRoof'),old=b.innerHTML;if(roof)return;wake();b.disabled=true;b.textContent='Opening the city...';await new Promise(r=>setTimeout(r,60));
  try{await roofFiles(k=>{b.textContent='Opening the city... '+Math.round(k*100)+'%'});if(mode!=='demo'||net||$('menu').hidden)return;roof=true;CHHAT(chhat)}

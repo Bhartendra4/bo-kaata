@@ -108,3 +108,9 @@
 
 1. **Web ya Unity/Unreal?** Link bhej kar turant khelna chahiye to web. Sach me console jaisa open world chahiye to alag project, team aur budget lagega.
 2. **Server:** Phase 3 se pehle hosting account tumhe banana hoga.
+
+## BUILD 17: the real Ambabari, Jaipur, in 3D
+- `jagah.js` holds real houses (outline, height), roads, Ambadi Park, Ambabari Circle and 12 real shop/institution names. See `tools/ambabari/README.md` for sources, licences and what is invented.
+- `chhat.js` builds the city from it: links between roofs only where houses stand side by side, doors on the wall nearest a street, market fronts on Ambabari Road, homes in the lanes, walks along every road.
+- Collision checks use a grid (`nearTo`). 3D messages are `r:7`; older friends are told to refresh.
+- The screen shows the nearest real place and the map credit (required by the licences).

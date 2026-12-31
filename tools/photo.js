@@ -1,5 +1,5 @@
 /* Takes the 2D game's pictures inside the 3D city, in the 2D game's own camera. Open the 3D mode, load this, then await PHOTO('din'). */
-window.PHOTO=async(name,o={})=>{const{W,H,CAM,PX,POSE,MANY,VIEWS}=TWOD,T=THREE,{sc,sun,M:mat}=ROOF,R=ROOF.R,f=ROOF.roofs[o.roof??ROOF.roofs.findIndex(f=>Math.abs(f.x)<1&&Math.abs(f.z-20)<1)],bad=name==='badal',ox=o.x??f.x,oz=o.z??f.z-f.hz+3.2;
+window.PHOTO=async(name,o={})=>{const{W,H,CAM,PX,POSE,MANY,VIEWS}=TWOD,T=THREE,{sc,sun,M:mat}=ROOF,R=ROOF.R,f=ROOF.roofs[o.roof??ROOF.roofs.indexOf(ROOF.home)],bad=name==='badal',ox=o.x??f.x,oz=o.z??f.z-f.hz+3.2;
  if(!window.TWO){const L=KIT.L,men=[];for(const[i,id]of[[0,'m2'],[1,'m5']]){const m=await L.load(id),h=L.make(m,{tone:i?1:0});h.root.rotation.y=Math.PI;sc.add(h.root);men.push(h)}window.TWO=men}
  ROOF.light(bad?'din':name);ROOF.arrive({x:ox,y:f.y,z:oz-1});for(let i=0;i<4;i++)ROOF.tick(1/60);await new Promise(r=>setTimeout(r,300));
  const keep=[sun.intensity,R.toneMappingExposure];if(bad){sun.intensity*=.22;R.toneMappingExposure*=.92}
